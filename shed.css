@@ -121,12 +121,6 @@ h3{margin:0 0 14px;font:400 19px/1.2 var(--titulo)}
 #carimbos li{display:grid;place-items:center;aspect-ratio:1;border:2px dashed #8b7440;border-radius:50%;font-size:17px;filter:grayscale(1);opacity:.75}
 #carimbos .ok{border:3px solid #2f7d36;background:#d3f7f2;filter:none;opacity:1;rotate:-9deg}
 .top{padding:12px 15px;background:var(--tinta);border-radius:10px}.top li{display:flex;justify-content:space-between;gap:10px;margin-top:7px}.top b{white-space:nowrap}
-#papel{width:min(600px,calc(100vw - 24px))}
-#form{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:14px;padding:20px 22px;background:var(--creme);color:var(--tinta);border:5px solid var(--tinta);border-radius:6px 6px 34px 6px}
-#form header,#form footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-#form header h2{flex:1;min-width:0}#form a{color:#0b5f69;font-weight:600}
-#form label{font-weight:700}
-#form textarea{display:block;width:100%;margin-top:5px;padding:10px;font:inherit;font-weight:400;color:inherit;background:#fff;border:3px solid var(--tinta);border-radius:8px;resize:vertical}
 #aviso{margin:0;font-weight:600}#aviso:empty{display:none}#aviso.ruim{color:#a3271c}
 dialog :focus-visible{outline-color:var(--roxo)}
 @keyframes espia{30%{transform:translateY(-9px) scale(.9,1.18) rotate(-7deg)}60%{transform:translateY(0) scale(1.18,.84) rotate(4deg)}}
@@ -287,3 +281,18 @@ body.g3 #estado{left:14px;top:calc(12px + var(--cima,0px));bottom:auto;padding:2
 body.g3 #som{right:auto;left:14px;top:calc(34px + var(--cima,0px));bottom:auto;padding:0 8px;text-shadow:0 1px 3px #000}
 @media (max-width:560px){.pe3{gap:8px;bottom:calc(10px + var(--baixo,0px))}#menu3{gap:6px}#menu3 button{padding:0 10px;font-size:14px}#fala3{font-size:14px;padding:6px 12px}}
 @media (max-height:520px){.pe3{gap:6px;bottom:6px}#fala3{padding:3px 12px;font-size:13.5px;border-width:3px}}
+
+#papel{--cor:var(--laranja);--letra:var(--tinta);width:min(1000px,calc(100vw - 24px))}
+.barra{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 18px;background:var(--creme);color:var(--tinta);border:solid var(--tinta);border-width:5px 5px 0}
+.barra .claro{background:#fff}.barra .claro:hover{background:#d3f7f2}.barra button:disabled{opacity:.6}
+#aviso{flex:1 1 200px;margin:0;font-weight:600}#aviso:empty{display:none}#aviso.ruim{color:#a3271c}
+#modelo{flex-basis:100%;padding:10px;font:inherit;border:3px solid var(--tinta);border-radius:8px}
+.bilhetes{flex:1;min-height:0;overflow:auto;scrollbar-color:var(--m1) #0d3f48;display:flex;align-items:flex-start;gap:18px;padding:22px 18px;background:radial-gradient(#1b6570 1.5px,transparent 2px) 0 0/17px 15px,#0d3f48;border:5px solid var(--tinta);border-radius:0 0 12px 12px}
+.bilhetes>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:18px}.bilhetes .nada{margin:auto;padding:12px 18px;background:var(--tinta);border-radius:8px;font-weight:600}
+.bilhete{padding:14px 16px 10px;background:color-mix(in srgb,var(--cor) 16%,#fff);color:var(--tinta);border:3px solid var(--tinta);border-top:12px solid color-mix(in srgb,var(--cor) 75%,#fff);border-radius:3px;box-shadow:0 6px 0 #0004;rotate:var(--g);overflow-wrap:anywhere}
+.bilhete header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;margin-bottom:8px}.bilhete header strong{font:400 19px/1.2 var(--titulo)}.bilhete header .anonimo{font:italic 600 16px/1.2 inherit}
+.bilhete small{font-size:13px;font-weight:600}.bilhete p{margin:0;font-size:15px;line-height:1.45;white-space:pre-wrap;tab-size:2}
+.bilhete p.curta{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;overflow:hidden}
+.bilhete .ler{min-height:44px;padding:0;background:none;border:0;color:inherit;font-size:14px;font-weight:700;text-decoration:underline}.bilhete .resp{display:block;margin:6px 0 4px}
+.bilhete.meu{outline:4px solid var(--verde)}.sr{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0}
+@media (max-width:640px){.barra{padding:12px}.barra .botao{flex:1 1 auto}.bilhetes{padding:18px 12px}}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shed of Ideas</title>
 <link rel="icon" href="egor.png">
-<link rel="stylesheet" href="shed.css?v=f3df42df">
+<link rel="stylesheet" href="shed.css?v=633687cd">
 </head>
 <body>
 <main id="galpao">
@@ -104,18 +104,14 @@
 </dialog>
 
 <dialog id="papel" aria-labelledby="fjogo">
-  <form id="form">
-    <header><h2 id="fjogo"></h2><button type="button" class="fecha" aria-label="Fechar">✕</button></header>
-    <label>👍 O que funcionou<textarea name="gostei" rows="3" maxlength="5000"></textarea></label>
-    <label>🐞 Bugs e problemas<textarea name="bugs" rows="4" maxlength="5000"></textarea></label>
-    <label>💡 Sugestões<textarea name="ideias" rows="3" maxlength="5000"></textarea></label>
-    <p id="aviso" role="status"></p>
-    <footer><button class="botao" id="envia">Enviar para o ClickUp</button><a id="fcard" target="_blank" rel="noopener noreferrer">Abrir o card (para anexar prints)</a></footer>
-  </form>
+  <header class="etiqueta"><div><h2 id="fjogo"></h2><p id="qfb"></p></div><button class="fecha" aria-label="Fechar">✕</button></header>
+  <div class="barra"><a class="botao" id="fdoc" target="_blank" rel="noopener noreferrer">Dar feedback</a><button class="botao claro" id="copiar">Copiar formato</button><button class="botao claro" id="atualizar">Atualizar</button>
+    <p id="aviso" role="status"></p><textarea id="modelo" rows="6" readonly hidden aria-label="Formato do feedback"></textarea></div>
+  <div class="bilhetes" id="bilhetes" tabindex="0" aria-label="Feedbacks"></div>
 </dialog>
 <canvas id="po" popover="manual" aria-hidden="true"></canvas>
-<script src="discord.js?v=f3df42df"></script>
-<script id="m3d" data-src="galpao3d.js?v=f3df42df" data-cena="galpao.glb?v=f3df42df"></script>
-<script src="shed.js?v=f3df42df"></script>
+<script src="discord.js?v=633687cd"></script>
+<script id="m3d" data-src="galpao3d.js?v=633687cd" data-cena="galpao.glb?v=633687cd"></script>
+<script src="shed.js?v=633687cd"></script>
 </body>
 </html>

@@ -171,23 +171,24 @@ const ART = {
   journal: '<rect x="9" y="5" width="35" height="42" rx="4" fill="#4fae86"/><path d="M17 5v42M24 16h13M24 24h13"/>',
   card: '<rect x="8" y="9" width="36" height="38" rx="4" fill="#2b7f88"/><path d="M14 17h24v24H14z" fill="#eef6f3"/><rect x="18" y="4" width="16" height="9" rx="3" fill="#a9c4c6"/><path d="M19 25h14M19 33h9"/>',
   testes: '<path d="M20 5h12M22 5v15L9 41q-2 6 5 6h24q7 0 5-6L30 20V5" fill="#eef6f3"/><path d="M15 33h22l6 9q0 5-5 5H14q-6 0-5-5z" fill="#3fe0cf"/>',
-  doc: '<path d="M11 4h21l10 10v34H11z" fill="#fff"/><path d="M32 4v10h10M18 24h17M18 32h17M18 40h10"/>',
+  copia: '<path d="M9 5h24v32H9z" fill="#a9c4c6"/><path d="M19 15h24v32H19z" fill="#fff"/><path d="M25 25h12M25 32h12M25 39h7"/>',
+  mural: '<path d="M6 8h22v22H6z" fill="#ffcf7d"/><path d="M24 22h22v22H24z" fill="#f07aa0"/><path d="M12 16h10M12 22h6M30 30h10M30 36h6"/>',
   lista: '<rect x="7" y="5" width="38" height="42" rx="4" fill="#ffcf7d"/><path d="M13 17l4 4 6-8M29 18h10M13 33l4 4 6-8M29 34h10"/>',
   fala: '<path d="M7 8h38v26H25L14 45V34H7z" fill="#3fe0cf"/><path d="M16 17h20M16 25h13"/>',
   ficha: '<circle cx="26" cy="26" r="20" fill="#f07aa0"/><path d="M34 17l-5 12-12 6 5-12z" fill="#eef6f3"/>',
 };
 function conteudo(j) {
-  const t = j.testes, falta = t.atraso + t.prazo, meu = meuTeste(j.id);
+  const t = j.testes, falta = t.atraso + t.prazo;
   return [
     j.build ? ["build", "Última build", j.build.nome || "Do ClickUp", j.build.url]
       : ["build", "Sem link de build", j.donos.length ? `Peça para ${j.donos.join(" ou ")}` : "Veja no card do ClickUp"],
-    meu ? ["fala", pendente(meu) ? "Devolver com feedback" : "Dar feedback", pendente(meu) ? "Vai para o seu card" : meu.situacao === "done" ? "Já enviado. Mandar mais" : "Sem pedido agora, mas pode", () => escreve(meu)]
-      : ["fala", "Feedback", eu ? "Sem card de teste no seu nome" : "Ver os cards no ClickUp", links.testes, true],
+    ["fala", "Dar feedback", "Abre o documento da equipe", docDe(j)],
+    ["copia", "Copiar formato", "Para colar no documento", (e) => copiaFormato(e.currentTarget)],
+    ["mural", "Feedbacks", quantos(j), () => abreMural(j)],
     j.journal ? ["journal", "Dev Journal", "Conversa e devlogs", links.canal + j.journal] : ["journal", "Dev Journal", "Ainda não tem"],
     ...(j.lista ? [["lista", "Todolist", "O que falta fazer", j.lista]] : []),
     ["card", "Card no ClickUp", j.card ? "Tarefa principal" : "Não encontrei", j.card],
     ["testes", "Testes", falta ? `${falta} ${falta === 1 ? "pendente" : "pendentes"}` : "Nenhum pendente", links.testes],
-    ...(j.doc ? [["doc", "Mural de feedback", "Google Docs da equipe", j.doc]] : []),
     ...(!j.journal ? [] : [j.ficha ? ["ficha", "Ficha de visão", "No Dev Journal", links.canal + j.journal] : ["ficha", "Ficha de visão", "Vazia. Preencher no #shed", links.canal + links.shed, true]]),
   ];
 }
@@ -216,6 +217,8 @@ function enche(j) {
     if (typeof url === "function") a.onclick = url;
     else if (url) { a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; }
     if (tipo === "build" && url) a.onclick = () => { const m = meuTeste(j.id); if (m && pendente(m) && !alugada(m)) pegou(m); };
+    if (tipo === "fala" && url) a.onclick = () => { foiEscrever = Date.now(); };
+    a.dataset.tipo = tipo;
     a.style.setProperty("--g", [-1.4, 1, -.6, 1.5, -1, .7, -1.2][i % 7] + "deg");
     a.innerHTML = `<svg viewBox="0 0 52 52" fill="none" stroke="#060b12" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ART[tipo]}</svg>`;
     const d = cria("div"); d.append(cria("strong", "", nome), cria("small", "", nota)); a.append(d);
@@ -260,7 +263,7 @@ function montaBancada() {
   $("#testes").replaceChildren(...testes.map((t) => {
     const li = cria("li", t.situacao), d = cria("div"), b = cria("button", "botao", "Dar feedback"), build = achar(t.jogo)?.build;
     d.append(cria("strong", "", t.nome), cria("small", "", prazo(t)));
-    b.onclick = () => escreve(t); b.setAttribute("aria-label", `Dar feedback de ${t.nome}`);
+    b.onclick = () => achar(t.jogo) && abreMural(achar(t.jogo)); b.hidden = !achar(t.jogo); b.setAttribute("aria-label", `Dar feedback de ${t.nome}`);
     li.append(cria("b", "", t.emoji), d, ...(build ? [link("Build", build.url)] : []), b);
     return li;
   }));
@@ -309,50 +312,105 @@ for (const d of document.querySelectorAll("dialog")) {
 }
 $("#mesa").onclick = () => { if (ocupado || aberto) return; egor("Mãos à obra!"); mostra($("#oficina"), [...document.querySelectorAll("#tarefas li,#testes li")], $("#mesa")); };
 
-/* ---------- Feedback ---------- */
-let testando = null, enviando = false;
-const campos = () => [...document.querySelectorAll("#form textarea")];
-const chave = (t) => "feedback:" + t.id;
+/* ---------- Feedback: mora no documento da equipe; aqui só se lê ---------- */
+let fb = null, fbEm = 0, buscandoFb = null, murando = null, foiEscrever = 0;
+const daFita = (j) => fb ? fb.feedbacks.filter((f) => f.jogo === j.id) : null;
+const docDe = (j) => { const u = fb?.doc ?? j.doc, a = fb?.abas[j.id]; return u && (a ? `${u}?tab=${a}` : u); };
+const quantos = (j) => { const l = daFita(j); return !l ? "Ver os feedbacks" : l.length ? conta(l.length, "feedback", "feedbacks") : "Nenhum ainda"; };
+const modelo = () => `${eu?.nome ?? "Seu nome"} - ${new Date().toLocaleDateString("pt-BR")}
+PC ou celular: 
+Config: 
+Vídeo: 
+
+Pontos positivos
+- 
+
+Pontos de melhoria
+- 
+
+Bugs
+- 
+`;
 const avisa = (t, ruim = false) => { $("#aviso").textContent = t; $("#aviso").classList.toggle("ruim", ruim); };
-function escreve(t) {
-  if (ocupado || enviando) return;
-  testando = t; avisa("");
-  let r = {}; try { r = JSON.parse(memoria.le(chave(t))) ?? {}; } catch { /* rascunho estragado: começa do zero */ }
-  for (const c of campos()) { c.value = r[c.name] ?? ""; c.disabled = false; }
-  $("#fjogo").textContent = `${t.emoji} Feedback: ${t.nome}`;
-  $("#fcard").href = t.url; $("#envia").disabled = false; $("#envia").textContent = "Enviar para o ClickUp";
-  mostra($("#papel")); campos()[0].focus();
+/** Lê o documento. Com "conferir", lê na hora e marca como feito o teste de quem acabou de escrever. */
+function buscaFb(conferir = false) {
+  if (buscandoFb) return conferir ? buscandoFb.catch(() => {}).then(() => buscaFb(true)) : buscandoFb;
+  return buscandoFb = (async () => {
+    const r = await chama("feedback", { conferir }).catch(() => null), d = await r?.json().catch(() => null);
+    if (!r?.ok || !d?.feedbacks) throw new Error(d?.error ?? "Sem conexão. Tente de novo.");
+    fb = d; fbEm = Date.now();
+    if (murando && $("#papel").open) montaMural();
+    if (aberto) { const n = $("#itens [data-tipo=mural] small"); if (n) n.textContent = quantos(aberto); const a = $("#itens a[data-tipo=fala]"); if (a && docDe(aberto)) a.href = docDe(aberto); }
+    return d;
+  })().finally(() => { buscandoFb = null; });
 }
-// O rascunho fica guardado até o envio dar certo
-$("#form").oninput = () => memoria.guarda(chave(testando), JSON.stringify(Object.fromEntries(campos().map((c) => [c.name, c.value]))));
-$("#form").onsubmit = async (e) => {
-  e.preventDefault();
-  if (enviando) return;
-  const t = testando, dados = Object.fromEntries(campos().map((c) => [c.name, c.value.trim()]));
-  if (!Object.values(dados).some(Boolean)) { avisa("Nem rebobinou! Escreva pelo menos um campo.", true); return campos()[0].focus(); }
-  enviando = true; $("#envia").disabled = true; $("#envia").textContent = "Enviando…"; avisa(""); campos().forEach((c) => { c.disabled = true; });
-  let r = {};
-  try {
-    const x = await chama("feedback", { teste: t.id, ...dados });
-    r = await x.json().catch(() => ({}));
-  } catch { /* sem rede: cai no aviso abaixo */ }
-  enviando = false;
-  if (!r.ok) {
-    campos().forEach((c) => { c.disabled = false; }); $("#envia").disabled = false; $("#envia").textContent = "Tentar de novo";
-    return avisa(`Não foi enviado. ${r.error ?? "Sem conexão."} Seu texto está guardado.`, true);
+function montaMural() {
+  const j = murando, l = daFita(j), n = innerWidth < 640 ? 1 : 2, cols = Array.from({ length: n }, () => cria("div"));
+  const u = docDe(j); $("#fdoc").hidden = !u; if (u) $("#fdoc").href = u;
+  $("#qfb").textContent = !l ? "Lendo o documento…" : fb.abas[j.id] ? conta(l.length, "feedback", "feedbacks") : "Esse jogo ainda não tem aba no documento";
+  (l ?? []).forEach((f, x) => {
+    const e = cria("article", "bilhete" + (f.meu ? " meu" : "")), p = cria("p", "", f.texto), id = `${j.id}|${f.nome}|${f.data}|${x}`;
+    e.style.setProperty("--cor", j.cor); e.style.setProperty("--g", [-.5, .4, -.3, .6][x % 4] + "deg");
+    const h = cria("header"); h.append(cria("strong", f.nome ? "" : "anonimo", f.nome ?? "Sem assinatura"), cria("small", "", f.data ? f.data.split("-").reverse().join("/") : "Sem data"));
+    e.append(h, p);
+    if (f.texto.length > 420 || f.texto.split("\n").length > 10) {
+      const b = cria("button", "ler"), mostraTudo = (v) => { p.classList.toggle("curta", !v); b.textContent = v ? "Ler menos" : "Ler tudo"; b.setAttribute("aria-expanded", v); };
+      mostraTudo(abertas.has(id)); b.onclick = () => { if (!abertas.delete(id)) abertas.add(id); mostraTudo(abertas.has(id)); }; e.append(b);
+    }
+    if (f.comentarios) e.append(cria("small", "resp", `💬 ${conta(f.comentarios, "comentário", "comentários")} no documento`));
+    cols[x % n].append(e);
+  });
+  $("#bilhetes").replaceChildren(...(l?.length ? cols : l ? [cria("p", "nada", "Nenhum feedback ainda. O seu pode ser o primeiro!")] : []));
+}
+function abreMural(j) {
+  murando = j; avisa(""); $("#modelo").hidden = true;
+  $("#fjogo").textContent = `${j.emoji} Feedbacks: ${j.nome}`;
+  montaMural(); mostra($("#papel"), [...document.querySelectorAll(".bilhete")].slice(0, 8)); $("#bilhetes").scrollTop = 0;
+  if (Date.now() - fbEm > 12e4) buscaFb().catch((e) => { avisa(e.message, true); if (!fb) $("#qfb").textContent = ""; });
+}
+/** Copia o formato. Dentro do Discord o jeito novo de copiar pode ser proibido, por isso os dois. */
+async function copiaFormato(botao) {
+  const t = cria("textarea"); t.value = modelo(); t.className = "sr"; t.setAttribute("aria-hidden", "true");
+  (botao.closest("dialog") ?? (aberto ? dentro : document.body)).append(t); t.select();
+  let foi = false; try { foi = document.execCommand("copy"); } catch { /* tenta o outro */ }
+  t.remove(); botao.focus({ preventScroll: true });
+  if (!foi) foi = await navigator.clipboard?.writeText(modelo()).then(() => true, () => false) ?? false;
+  if (foi) {
+    const s = $("strong", botao) ?? botao, antes = s.dataset.antes ??= s.textContent;
+    s.textContent = "Copiado!"; SOM.item(3); clearTimeout(s.volta); s.volta = setTimeout(() => { s.textContent = antes; }, 1800);
+    if ($("#papel").open) avisa("Formato copiado. Cole no topo da aba do jogo.");
+    return;
   }
-  memoria.apaga(chave(t));
-  if (r.status) {
+  if (!$("#papel").open && aberto) abreMural(aberto);
+  avisa("Não consegui copiar. Selecione o texto abaixo e copie.", true); $("#modelo").hidden = false; $("#modelo").value = modelo(); $("#modelo").select();
+}
+async function confere(quieto = false) {
+  const b = $("#atualizar");
+  if (b.disabled) return;
+  b.disabled = true; b.textContent = "Lendo…"; if (!quieto) avisa("");
+  try {
+    const d = await buscaFb(true), t = eu?.testes.filter((x) => d.marcados.includes(x.id)) ?? [];
+    if (d.marcados.length) foiEscrever = 0;
+    if (t.length) return await entregue(t);
+    if (d.erro) avisa("Li o documento, mas não consegui marcar o teste no ClickUp. Tente de novo.", true);
+    else if (!quieto) avisa("Atualizado agora.");
+  } catch (e) { if (!quieto) avisa(e.message, true); } finally { b.disabled = false; b.textContent = "Atualizar"; }
+}
+async function entregue(l) {
+  for (const t of l) {
     const j = achar(t.jogo);
     if (j && pendente(t)) { j.testes[t.situacao === "late" ? "atraso" : "prazo"]--; j.testes.feito++; }
-    t.situacao = "done";
+    t.situacao = "done"; memoria.apaga(aluguel(t));
   }
-  if (r.status) { novos = null; memoria.apaga(aluguel(t)); } // dados buscados antes do envio já estão velhos
-  montaBancada();
-  if (r.status) return devolvida(t);
-  $("#envia").textContent = "Enviado";
-  avisa("O texto chegou ao card, mas o status não mudou. Marque \"feedback feito\" no ClickUp.", true);
-};
+  novos = null; // dados buscados antes já estão velhos
+  montaBancada(); await devolvida(l[0]);
+}
+$("#atualizar").onclick = () => confere();
+$("#copiar").onclick = (e) => copiaFormato(e.currentTarget);
+$("#fdoc").onclick = () => { foiEscrever = Date.now(); };
+// Voltou do documento: confere sozinho. Se o Discord não avisar a volta, o botão Atualizar resolve.
+const voltou = () => { if (foiEscrever && !document.hidden && !ocupado && Date.now() - foiEscrever > 8e3) { foiEscrever = Date.now(); confere(true); } };
+addEventListener("focus", voltou); document.addEventListener("visibilitychange", voltou);
 
 /* ---------- Carteirinha: um carimbo por teste devolvido ---------- */
 const aluguel = (t) => "aluguel:" + t.id; // lembrete só deste aparelho; o que vale é o card no ClickUp
@@ -373,7 +431,7 @@ function montaCarteira() {
   }));
   const p = l[0], top = jogos.filter((j) => j.testes.feito).sort((a, b) => b.testes.feito - a.testes.feito).slice(0, 3);
   $("#proxima").hidden = !p;
-  if (p) { $("#proxima").textContent = `Próxima fita: ${p.nome}`; $("#proxima").onclick = () => { $("#carteirinha").close(); const j = achar(p.jogo); if (!j) escreve(p); else if (window.g3) window.g3.leva(j); else abrir(j); }; }
+  if (p) { $("#proxima").textContent = `Próxima fita: ${p.nome}`; $("#proxima").onclick = () => { $("#carteirinha").close(); const j = achar(p.jogo); if (!j) return; if (window.g3) window.g3.leva(j); else abrir(j); }; }
   $(".top").hidden = !top.length;
   $("#top").replaceChildren(...top.map((j) => { const li = cria("li"); li.append(cria("span", "", `${j.emoji} ${j.nome}`), cria("b", "", conta(j.testes.feito, "teste", "testes"))); return li; }));
   return l;
@@ -400,7 +458,7 @@ async function devolvida(t) {
   $("#papel").close(); if ($("#oficina").open) $("#oficina").close();
   if (aberto) await fechar();
   montaPrateleira();
-  egor("Feedback entregue. Valeu!", false, "amei");
+  egor("Achei seu feedback. Valeu!", false, "amei");
   const l = montaCarteira(), prox = l[0];
   mostra($("#carteirinha"));
   atende(prox ? `${t.nome} devolvida! Valeu!` : "Devolveu tudo! Sócio do mês.", prox ? "amei" : "coral");
@@ -690,7 +748,7 @@ async function atualiza() {
   try {
     const r = await chama("dados"), d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error ?? "Sem conexão.");
-    buscaIdeias(); buscaSalas();
+    buscaIdeias(); buscaSalas(); if (Date.now() - fbEm > 6e5) buscaFb().catch((e) => console.error("feedback", e));
     const primeira = !ultimo;
     if (primeira) cara();
     recebe(d); if (primeira && eu) fala(saudacao(afaz())); ultimo = Date.now();
