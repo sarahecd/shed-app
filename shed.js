@@ -189,7 +189,7 @@ function conteudo(j) {
     ...(j.lista ? [["lista", "Todolist", "O que falta fazer", j.lista]] : []),
     ["card", "Card no ClickUp", j.card ? "Tarefa principal" : "Não encontrei", j.card],
     ["testes", "Testes", falta ? `${falta} ${falta === 1 ? "pendente" : "pendentes"}` : "Nenhum pendente", links.testes],
-    ...(!j.journal ? [] : [j.ficha ? ["ficha", "Ficha de visão", "No Dev Journal", links.canal + j.journal] : ["ficha", "Ficha de visão", "Vazia. Preencher no #shed", links.canal + links.shed, true]]),
+    ...(!j.journal ? [] : [j.ficha ? ["ficha", "Ficha de visão", "No Dev Journal", links.canal + j.journal] : ["ficha", "Ficha de visão", "Preencher no Dev Journal", links.canal + j.journal, true]]),
   ];
 }
 /* Seu teste desse jogo: prazo, "Com você" e a caixinha de quem já tem o arquivo. */
