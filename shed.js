@@ -74,8 +74,15 @@ const POEIRA = ["#d9b48c", "#b98a5d", "#8d6bb5"];
 
 /* ---------- E-Gor ---------- */
 const fala = (t) => { $("#fala").textContent = t; };
-function egor(t, pula = true) {
+/* Expressões: troca a imagem e, no galpão, volta ao normal depois de um tempo. */
+const POSES = ["placa", "nervoso", "espia", "coral", "amei"];
+const rosto = (img, p) => { img.src = p ? `egor/${p}.png` : "egor.png"; };
+addEventListener("load", () => POSES.forEach((p) => rosto(new Image(), p)));
+let voltaRosto = 0;
+function egor(t, pula = true, pose) {
   fala(t);
+  clearTimeout(voltaRosto); rosto($(".bancada img"), pose);
+  if (pose) voltaRosto = setTimeout(() => rosto($(".bancada img")), 5000);
   if (pula && !calmo.matches) $(".bancada img").animate({ translate: ["0 0", "0 8px", "0 -34px", "0 0", "0 -8px", "0 0"], scale: ["1", "1.1 .86", ".94 1.1", "1.08 .9", "1", "1"] }, { duration: 620, easing: "ease-out" });
 }
 
@@ -284,7 +291,7 @@ $("#form").onsubmit = async (e) => {
   if (r.status && $("#locadora").open) { $("#papel").close(); return devolvida(t); }
   $("#envia").textContent = "Enviado";
   avisa(r.status ? "Entregue! Está no card do ClickUp, marcado como feedback feito." : "O texto chegou ao card, mas o status não mudou. Marque \"feedback feito\" no ClickUp.", !r.status);
-  SOM.abre(); egor("Feedback entregue. Valeu!");
+  SOM.abre(); egor("Feedback entregue. Valeu!", true, "amei");
   const q = $("#form").getBoundingClientRect();
   solta(q.x + q.width / 2, q.y + q.height / 2, 60, ["#f5a83c", "#8fd694", "#dda6f5", "#9061cc", "#fff3b8"], { forca: 13, sobe: 12, peso: .34, tam: 13, largo: q.width * .7 });
 };
@@ -293,9 +300,10 @@ $("#form").onsubmit = async (e) => {
 let fita = null, trocando = false;
 const aluguel = (t) => "aluguel:" + t.id; // lembrete só deste aparelho; o que vale é o card no ClickUp
 const alugada = (t) => Number(memoria.le(aluguel(t))) || 0;
-const atende = (t, pula = true) => {
+const atende = (t, pose = "placa") => {
   $("#atende").textContent = t;
-  if (pula && !calmo.matches) $(".atende img").animate({ translate: ["0 0", "0 6px", "0 -20px", "0 0"], scale: ["1", "1.1 .86", ".95 1.08", "1"] }, { duration: 460, easing: "ease-out" });
+  rosto($(".atende img"), pose); $(".balconista b").hidden = pose !== "placa";
+  if (!calmo.matches) $(".atende img").animate({ translate: ["0 0", "0 6px", "0 -20px", "0 0"], scale: ["1", "1.1 .86", ".95 1.08", "1"] }, { duration: 460, easing: "ease-out" });
 };
 const corDe = (t) => achar(t.jogo) ?? { cor: "#9061cc", fase: "demo" };
 function desenhoFita(t) { // frente da fita: rótulo com a cor do jogo e os dois carretéis
@@ -339,16 +347,15 @@ function enchecapa() {
   $("#cinfo").replaceChildren(...[`${t.situacao === "late" ? "🔴" : "🟡"} ${t.venc ? "Devolução: " : ""}${prazo(t)}`, j?.donos.length && `👤 ${j.donos.join(", ")}`, j?.build?.nome && `💾 ${j.build.nome}`].filter(Boolean).map((x) => cria("li", "", x)));
   $("#calugada").hidden = !q;
   $("#cpasso").textContent = q ? "Jogou? Conte o que achou e devolva a fita."
-    : j?.build ? "Ao alugar, a build abre para você baixar." : `Esta fita está sem link de build. ${j?.donos.length ? `Peça para ${j.donos.join(" ou ")}.` : "Veja no card do ClickUp."}`;
-  const bt = (texto, faz, cls = "botao") => { const b = cria("button", cls, texto); b.onclick = faz; return b; };
-  const build = (texto, cls) => { const a = link(texto, j.build.url); a.className = cls; return a; };
-  const devolver = (cls) => bt(q ? "Devolver com feedback" : "Já joguei, devolver", () => escreve(t), cls);
-  if (q) acoes.replaceChildren(devolver("botao"), ...(j?.build ? [build("Baixar de novo", "botao claro")] : []), bt("Desistir do aluguel", () => { memoria.apaga(aluguel(t)); SOM.item(0); atende("Sem problema, guardei."); voltaEstante(); }, "simples"));
-  else {
-    const a = j?.build ? build("Alugar e baixar a build", "botao") : bt("Alugar mesmo assim", null);
-    a.onclick = () => aluga(t);
-    acoes.replaceChildren(a, devolver("botao claro"));
-  }
+    : j?.build ? "Baixe a build, jogue e devolva com feedback." : j?.donos.length ? `Peça o link para ${j.donos.join(" ou ")}.` : "Veja no card do ClickUp.";
+  const bt = (texto, faz, cls) => { const b = cria("button", cls, texto); b.onclick = faz; return b; };
+  const build = j?.build ? link("Última build", j.build.url) : cria("span", "semlink", "Sem link de build");
+  if (j?.build) { build.className = q ? "botao claro" : "botao"; build.onclick = () => { if (!alugada(t)) pegou(t); }; }
+  const tenho = cria("label", "tenho"), cx = cria("input");
+  cx.type = "checkbox"; cx.checked = !!q; tenho.append(cx, "Já tenho o arquivo da build");
+  cx.onchange = () => { if (cx.checked) return pegou(t, true); memoria.apaga(aluguel(t)); SOM.item(0); enchecapa(); atende("Sem problema, guardei."); $("#cacoes input").focus(); };
+  const devolver = bt("Devolver com feedback", () => escreve(t), q ? "botao" : "botao claro");
+  acoes.replaceChildren(...(q ? [devolver, build] : [build, devolver]), tenho);
   acoes.append(link("Ver o card", t.url), bt("Outras fitas", voltaEstante, "simples"));
 }
 /* A fita sai da estante, vira e mostra o verso. */
@@ -356,7 +363,7 @@ function pegaFita(t, de) {
   if (trocando) return;
   const a = de.getBoundingClientRect(), capa = $("#capa");
   fita = t; enchecapa(); $("#estante").hidden = true; capa.hidden = false; $(".acervo").scrollTop = 0;
-  SOM.pega(); atende(alugada(t) ? "Veio devolver?" : t.situacao === "late" ? "Essa já devia ter voltado..." : "Boa escolha!");
+  SOM.pega(); if (alugada(t)) atende("Veio devolver?", "espia"); else if (t.situacao === "late") atende("Essa já devia ter voltado...", "nervoso"); else atende("Boa escolha!");
   capa.focus({ preventScroll: true });
   if (calmo.matches) return;
   const b = capa.getBoundingClientRect(), x = a.x + a.width / 2 - b.x - b.width / 2, y = a.y + a.height / 2 - b.y - b.height / 2, s = a.width / b.width;
@@ -380,20 +387,20 @@ function carimba(el, cores, n = 26) {
   el.animate({ scale: [3, .85, 1.1, 1], opacity: [0, 1, 1, 1] }, { duration: 300, easing: "cubic-bezier(.5,0,.8,.5)" });
   setTimeout(() => solta(x, y, n, cores, { forca: 9, sobe: 7, peso: .32, tam: 10 }), 120);
 }
-function aluga(t) {
+function pegou(t, pelaCaixa) {
   memoria.guarda(aluguel(t), Date.now());
   // Espera o clique terminar: se houver link, é ele que abre a build.
   setTimeout(() => {
     if (fita !== t) return;
     enchecapa(); $("#calugada").hidden = false; carimba($("#calugada"), [corDe(t).cor, "#f5a83c", "#f9eef3"]);
-    atende("Alugada! Rebobina antes de devolver."); $("#capa").focus({ preventScroll: true });
+    atende("É sua! Rebobina antes de devolver.", "espia"); $(pelaCaixa ? "#cacoes input" : "#capa").focus({ preventScroll: true });
   });
 }
 function devolvida(t) {
   fita = null; $("#capa").hidden = true; $("#estante").hidden = false;
   const l = montaLoja(), selo = $(`#carimbos [data-id="${t.id}"]`), prox = l[0];
-  egor("Feedback entregue. Valeu!", false);
-  atende(prox ? `${t.nome} devolvida! Próxima: ${prox.nome}?` : "Devolveu tudo! Sócio do mês.");
+  egor("Feedback entregue. Valeu!", false, "amei");
+  atende(prox ? `${t.nome} devolvida! Próxima: ${prox.nome}?` : "Devolveu tudo! Sócio do mês.", prox ? "amei" : "coral");
   selo?.scrollIntoView({ block: "nearest" });
   if (selo) carimba(selo, ["#f5a83c", "#8fd694", "#dda6f5", "#fff3b8"], prox ? 40 : 110);
   SOM.abre(); ($("#fitas button") ?? $("#locadora .fecha")).focus({ preventScroll: true });
@@ -402,7 +409,7 @@ $("#balcao").onclick = () => {
   if (ocupado || aberto || !eu) return;
   fita = null; $("#capa").hidden = true; $("#estante").hidden = false;
   const l = montaLoja();
-  mostra($("#locadora"), [...document.querySelectorAll("#fitas li")]); atende(saudacao(l));
+  mostra($("#locadora"), [...document.querySelectorAll("#fitas li")]); atende(saudacao(l), l.length ? "placa" : "coral");
 };
 $("#locadora").addEventListener("cancel", (e) => { if (e.target === $("#locadora") && fita) { e.preventDefault(); voltaEstante(); } });
 
@@ -492,7 +499,7 @@ $("#cola").onsubmit = async (e) => {
   b.disabled = true; b.textContent = "Colando…"; recado("");
   try {
     await pede({ acao: "colar", texto: f.texto.value, jogo: f.jogo.value || null });
-    f.texto.value = ""; SOM.baque(); recado("Colada!"); egor(sorteia(["Essa eu queria jogar!", "Boa! Já imagino.", "Anotado na parede."]));
+    f.texto.value = ""; SOM.baque(); recado("Colada!"); egor(sorteia(["Essa eu queria jogar!", "Boa! Já imagino.", "Anotado na parede."]), true, "amei");
     const nova = ideias.find((i) => i.minha), el = nova && $(`.ideia[data-id="${nova.id}"]`);
     if (el) { el.scrollIntoView({ block: "nearest" }); const [x, y] = centro(el); solta(x, y, 18, POEIRA, { poeira: true, forca: 7, sobe: 1, peso: .02, largo: 160 }); }
   } catch (x) { recado(`Não colou. ${x.message}`, true); }
@@ -654,12 +661,13 @@ async function atualiza() {
     const r = await chama("dados"), d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error ?? "Sem conexão.");
     buscaIdeias();
+    if (!ultimo) rosto($(".bancada img"));
     recebe(d); ultimo = Date.now();
     $("#estado").textContent = `Dados ao vivo · ${new Date(d.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
   } catch (e) {
     $("#estado").textContent = ultimo ? "Sem conexão · mostrando os últimos dados" : "Não abriu";
     if (ultimo) return;
-    fala(e instanceof TypeError ? "Sem conexão." : e.message); $("#denovo").hidden = false;
+    fala(e instanceof TypeError ? "Sem conexão." : e.message); rosto($(".bancada img"), "nervoso"); $("#denovo").hidden = false;
     $("#resumo").textContent = $("#qfitas").textContent = $("#qideias").textContent = "";
   }
 }
