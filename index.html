@@ -23,7 +23,10 @@
     <div class="bancada">
       <p id="fala" aria-live="polite">Escolhe uma caixa aí.</p>
       <img src="egor.png" alt="E-Gor, o ajudante do galpão" width="540" height="540">
-      <button class="mesa" id="mesa"><strong>Sua bancada</strong><span id="resumo">Buscando…</span></button>
+      <div class="mesas">
+        <button class="mesa" id="mesa"><strong>Sua bancada</strong><span id="resumo">Buscando…</span></button>
+        <button class="mesa loc" id="balcao"><strong>Locadora</strong><span id="qfitas">Buscando…</span></button>
+      </div>
     </div>
   </aside>
   <p id="estado">Buscando dados…</p>
@@ -53,6 +56,30 @@
   <div class="tampo">
     <section><h3 id="htarefas"></h3><ul id="tarefas"></ul><a class="botao" id="alista" target="_blank" rel="noopener noreferrer">Abrir a todolist</a></section>
     <section><h3 id="htestes"></h3><ul id="testes"></ul></section>
+  </div>
+</dialog>
+
+<dialog id="locadora" aria-labelledby="tloja">
+  <header class="etiqueta"><div><h2 id="tloja">Locadora do E-Gor</h2><p>Alugue, jogue e devolva com feedback</p></div><button class="fecha">Voltar</button></header>
+  <div class="loja">
+    <section class="acervo">
+      <div id="estante"><h3 id="hfitas"></h3><ul id="fitas"></ul></div>
+      <article id="capa" tabindex="-1" aria-labelledby="cnome" hidden>
+        <div class="arte" id="carte" aria-hidden="true"></div>
+        <div class="verso">
+          <h3 id="cnome"></h3>
+          <ul class="hud" id="cinfo"></ul>
+          <p id="cpasso"></p>
+          <div class="acoes" id="cacoes"></div>
+        </div>
+        <b class="alugada" id="calugada" aria-hidden="true">Alugada</b>
+      </article>
+    </section>
+    <aside class="caixaloja">
+      <div class="atende"><p id="atende" aria-live="polite"></p><img src="egor.png" alt="" width="540" height="540"></div>
+      <section class="carteira"><h3 id="socio"></h3><p id="qcarimbos"></p><ul id="carimbos"></ul></section>
+      <section class="top"><h3>Mais testados pela equipe</h3><ol id="top"></ol></section>
+    </aside>
   </div>
 </dialog>
 

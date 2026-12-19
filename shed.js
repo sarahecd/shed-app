@@ -197,11 +197,12 @@ function prazo(t) {
 const afaz = () => eu.testes.filter(pendente).sort((a, b) => (a.venc ?? Infinity) - (b.venc ?? Infinity));
 const link = (texto, url) => { const a = cria("a", "", texto); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
 function montaBancada() {
-  if (!eu) { $("#resumo").textContent = "Sem dados agora"; $("#mesa").disabled = true; return; }
-  $("#mesa").disabled = false;
+  if (!eu) { $("#resumo").textContent = $("#qfitas").textContent = "Sem dados agora"; $("#mesa").disabled = $("#balcao").disabled = true; return; }
+  $("#mesa").disabled = $("#balcao").disabled = false;
   const testes = afaz(), P = { block: 0, next: 1 }, tarefas = [...eu.tarefas ?? []].sort((a, b) => (P[a.prio] ?? 2) - (P[b.prio] ?? 2));
   const temLista = eu.lista || eu.tarefas === null;
-  $("#resumo").textContent = [temLista && eu.tarefas && conta(tarefas.length, "tarefa", "tarefas"), conta(testes.length, "teste", "testes")].filter(Boolean).join(" · ");
+  $("#resumo").textContent = temLista && eu.tarefas ? conta(tarefas.length, "tarefa", "tarefas") : "Sua agenda";
+  $("#qfitas").textContent = testes.length ? conta(testes.length, "fita", "fitas") : "Tudo devolvido";
   $("#dono").textContent = `Bancada: ${eu.nome}`;
   const r = proxima(reunioes.filter((x) => x.quem.includes(eu.nome))), g = proxima();
   $("#agenda").textContent = [r && `Você apresenta ${DIAS[r.dia].toLowerCase()}, ${hora(r)}`, g && g !== r && `Próxima reunião: ${DIAS[g.dia].toLowerCase()}, ${hora(g)}`].filter(Boolean).join(" · ");
@@ -260,7 +261,7 @@ $("#form").onsubmit = async (e) => {
   e.preventDefault();
   if (enviando) return;
   const t = testando, dados = Object.fromEntries(campos().map((c) => [c.name, c.value.trim()]));
-  if (!Object.values(dados).some(Boolean)) { avisa("Escreva pelo menos um campo.", true); return campos()[0].focus(); }
+  if (!Object.values(dados).some(Boolean)) { avisa("Nem rebobinou! Escreva pelo menos um campo.", true); return campos()[0].focus(); }
   enviando = true; $("#envia").disabled = true; $("#envia").textContent = "Enviando…"; avisa(""); campos().forEach((c) => { c.disabled = true; });
   let r = {};
   try {
@@ -278,13 +279,132 @@ $("#form").onsubmit = async (e) => {
     if (j && pendente(t)) { j.testes[t.situacao === "late" ? "atraso" : "prazo"]--; j.testes.feito++; }
     t.situacao = "done";
   }
+  if (r.status) { novos = null; memoria.apaga(aluguel(t)); } // dados buscados antes do envio já estão velhos
   montaBancada(); if (aberto) enche(aberto);
+  if (r.status && $("#locadora").open) { $("#papel").close(); return devolvida(t); }
   $("#envia").textContent = "Enviado";
   avisa(r.status ? "Entregue! Está no card do ClickUp, marcado como feedback feito." : "O texto chegou ao card, mas o status não mudou. Marque \"feedback feito\" no ClickUp.", !r.status);
   SOM.abre(); egor("Feedback entregue. Valeu!");
   const q = $("#form").getBoundingClientRect();
   solta(q.x + q.width / 2, q.y + q.height / 2, 60, ["#f5a83c", "#8fd694", "#dda6f5", "#9061cc", "#fff3b8"], { forca: 13, sobe: 12, peso: .34, tam: 13, largo: q.width * .7 });
 };
+
+/* ---------- Locadora: cada teste pendente é uma fita ---------- */
+let fita = null, trocando = false;
+const aluguel = (t) => "aluguel:" + t.id; // lembrete só deste aparelho; o que vale é o card no ClickUp
+const alugada = (t) => Number(memoria.le(aluguel(t))) || 0;
+const atende = (t, pula = true) => {
+  $("#atende").textContent = t;
+  if (pula && !calmo.matches) $(".atende img").animate({ translate: ["0 0", "0 6px", "0 -20px", "0 0"], scale: ["1", "1.1 .86", ".95 1.08", "1"] }, { duration: 460, easing: "ease-out" });
+};
+const corDe = (t) => achar(t.jogo) ?? { cor: "#9061cc", fase: "demo" };
+function desenhoFita(t) { // frente da fita: rótulo com a cor do jogo e os dois carretéis
+  const f = cria("span", "fita"), r = cria("span", "rotulo"), v = cria("span", "carretel");
+  r.append(cria("b", "", t.emoji), cria("strong", "", t.nome)); v.append(cria("i"), cria("i")); f.append(r, v);
+  pinta(f, corDe(t));
+  return f;
+}
+function montaLoja() {
+  const l = afaz().sort((a, b) => !!alugada(b) - !!alugada(a)), feitos = eu.testes.filter((t) => t.situacao === "done");
+  $("#hfitas").textContent = l.length ? `${conta(l.length, "fita", "fitas")} no seu nome` : "Nenhuma fita para devolver 🎉";
+  $("#fitas").replaceChildren(...l.map((t, i) => {
+    const li = cria("li"), b = cria("button", "alugar" + (t.situacao === "late" ? " late" : "")), q = alugada(t);
+    b.dataset.id = t.id; b.style.setProperty("--g", [-1.2, .8, -.5, 1.3][i % 4] + "deg");
+    b.append(desenhoFita(t), cria("small", "", q ? `Com você · ${prazo(t)}` : prazo(t)));
+    b.classList.toggle("comigo", !!q);
+    b.onclick = () => pegaFita(t, b); b.onmouseenter = () => SOM.passa();
+    li.append(b); return li;
+  }));
+  $("#socio").textContent = `Sócio: ${eu.nome}`;
+  const total = feitos.length + l.length;
+  $("#qcarimbos").textContent = total ? `${feitos.length} de ${total} ${total === 1 ? "devolvida" : "devolvidas"}` : "Nenhum teste ainda";
+  $("#carimbos").replaceChildren(...[...feitos, ...l].map((t) => {
+    const li = cria("li", t.situacao === "done" ? "ok" : "", t.emoji);
+    li.dataset.id = t.id; li.title = `${t.nome}: ${t.situacao === "done" ? "devolvida" : "falta devolver"}`; li.setAttribute("aria-label", li.title);
+    return li;
+  }));
+  const top = jogos.filter((j) => j.testes.feito).sort((a, b) => b.testes.feito - a.testes.feito).slice(0, 3);
+  $(".top").hidden = !top.length;
+  $("#top").replaceChildren(...top.map((j) => { const li = cria("li"); li.append(cria("span", "", `${j.emoji} ${j.nome}`), cria("b", "", conta(j.testes.feito, "teste", "testes"))); return li; }));
+  return l;
+}
+function saudacao(l) {
+  const tarde = l.filter((t) => t.situacao === "late").length, com = l.find(alugada);
+  return com ? `E aí, zerou ${com.nome}?` : tarde > 2 ? `${tarde} atrasadas! A multa é um feedback.` : tarde ? "Tem fita atrasada aí, hein." : l.length ? "Qual vai levar hoje?" : "Conta limpa! Sócio exemplar.";
+}
+function enchecapa() {
+  const t = fita, j = achar(t.jogo), q = alugada(t), acoes = $("#cacoes");
+  pinta($("#capa"), corDe(t));
+  $("#carte").replaceChildren(desenhoFita(t)); $("#cnome").textContent = t.nome;
+  $("#cinfo").replaceChildren(...[`${t.situacao === "late" ? "🔴" : "🟡"} ${t.venc ? "Devolução: " : ""}${prazo(t)}`, j?.donos.length && `👤 ${j.donos.join(", ")}`, j?.build?.nome && `💾 ${j.build.nome}`].filter(Boolean).map((x) => cria("li", "", x)));
+  $("#calugada").hidden = !q;
+  $("#cpasso").textContent = q ? "Jogou? Conte o que achou e devolva a fita."
+    : j?.build ? "Ao alugar, a build abre para você baixar." : `Esta fita está sem link de build. ${j?.donos.length ? `Peça para ${j.donos.join(" ou ")}.` : "Veja no card do ClickUp."}`;
+  const bt = (texto, faz, cls = "botao") => { const b = cria("button", cls, texto); b.onclick = faz; return b; };
+  const build = (texto, cls) => { const a = link(texto, j.build.url); a.className = cls; return a; };
+  const devolver = (cls) => bt(q ? "Devolver com feedback" : "Já joguei, devolver", () => escreve(t), cls);
+  if (q) acoes.replaceChildren(devolver("botao"), ...(j?.build ? [build("Baixar de novo", "botao claro")] : []), bt("Desistir do aluguel", () => { memoria.apaga(aluguel(t)); SOM.item(0); atende("Sem problema, guardei."); voltaEstante(); }, "simples"));
+  else {
+    const a = j?.build ? build("Alugar e baixar a build", "botao") : bt("Alugar mesmo assim", null);
+    a.onclick = () => aluga(t);
+    acoes.replaceChildren(a, devolver("botao claro"));
+  }
+  acoes.append(link("Ver o card", t.url), bt("Outras fitas", voltaEstante, "simples"));
+}
+/* A fita sai da estante, vira e mostra o verso. */
+function pegaFita(t, de) {
+  if (trocando) return;
+  const a = de.getBoundingClientRect(), capa = $("#capa");
+  fita = t; enchecapa(); $("#estante").hidden = true; capa.hidden = false; $(".acervo").scrollTop = 0;
+  SOM.pega(); atende(alugada(t) ? "Veio devolver?" : t.situacao === "late" ? "Essa já devia ter voltado..." : "Boa escolha!");
+  capa.focus({ preventScroll: true });
+  if (calmo.matches) return;
+  const b = capa.getBoundingClientRect(), x = a.x + a.width / 2 - b.x - b.width / 2, y = a.y + a.height / 2 - b.y - b.height / 2, s = a.width / b.width;
+  trocando = true;
+  capa.animate([
+    { transform: `perspective(1400px) translate(${x}px,${y}px) scale(${s}) rotateY(-180deg)`, easing: "cubic-bezier(.2,.7,.4,1)" },
+    { transform: "perspective(1400px) translate(0,-26px) scale(1.04) rotateY(12deg)", offset: .7, easing: "ease-in" },
+    { transform: "perspective(1400px) scale(1.03,.96)", offset: .86 }, { transform: "perspective(1400px)" },
+  ], { duration: 460 }).finished.catch(() => {}).then(() => { trocando = false; });
+  setTimeout(() => SOM.baque(), 390);
+}
+function voltaEstante() {
+  const id = fita?.id;
+  fita = null; $("#capa").hidden = true; $("#estante").hidden = false; montaLoja();
+  ($(`#fitas [data-id="${id}"]`) ?? $("#fitas button") ?? $("#locadora .fecha")).focus();
+}
+function carimba(el, cores, n = 26) {
+  SOM.baque();
+  if (calmo.matches) return;
+  const [x, y] = centro(el);
+  el.animate({ scale: [3, .85, 1.1, 1], opacity: [0, 1, 1, 1] }, { duration: 300, easing: "cubic-bezier(.5,0,.8,.5)" });
+  setTimeout(() => solta(x, y, n, cores, { forca: 9, sobe: 7, peso: .32, tam: 10 }), 120);
+}
+function aluga(t) {
+  memoria.guarda(aluguel(t), Date.now());
+  // Espera o clique terminar: se houver link, é ele que abre a build.
+  setTimeout(() => {
+    if (fita !== t) return;
+    enchecapa(); $("#calugada").hidden = false; carimba($("#calugada"), [corDe(t).cor, "#f5a83c", "#f9eef3"]);
+    atende("Alugada! Rebobina antes de devolver."); $("#capa").focus({ preventScroll: true });
+  });
+}
+function devolvida(t) {
+  fita = null; $("#capa").hidden = true; $("#estante").hidden = false;
+  const l = montaLoja(), selo = $(`#carimbos [data-id="${t.id}"]`), prox = l[0];
+  egor("Feedback entregue. Valeu!", false);
+  atende(prox ? `${t.nome} devolvida! Próxima: ${prox.nome}?` : "Devolveu tudo! Sócio do mês.");
+  selo?.scrollIntoView({ block: "nearest" });
+  if (selo) carimba(selo, ["#f5a83c", "#8fd694", "#dda6f5", "#fff3b8"], prox ? 40 : 110);
+  SOM.abre(); ($("#fitas button") ?? $("#locadora .fecha")).focus({ preventScroll: true });
+}
+$("#balcao").onclick = () => {
+  if (ocupado || aberto || !eu) return;
+  fita = null; $("#capa").hidden = true; $("#estante").hidden = false;
+  const l = montaLoja();
+  mostra($("#locadora"), [...document.querySelectorAll("#fitas li")]); atende(saudacao(l));
+};
+$("#locadora").addEventListener("cancel", (e) => { if (e.target === $("#locadora") && fita) { e.preventDefault(); voltaEstante(); } });
 
 /* ---------- Parede de ideias ---------- */
 let ideias = null, pedido = 0, escrevendo = 0;
@@ -540,7 +660,7 @@ async function atualiza() {
     $("#estado").textContent = ultimo ? "Sem conexão · mostrando os últimos dados" : "Não abriu";
     if (ultimo) return;
     fala(e instanceof TypeError ? "Sem conexão." : e.message); $("#denovo").hidden = false;
-    $("#resumo").textContent = $("#qideias").textContent = "";
+    $("#resumo").textContent = $("#qfitas").textContent = $("#qideias").textContent = "";
   }
 }
 $("#denovo").onclick = () => { fala("Vou tentar…"); atualiza(); };
