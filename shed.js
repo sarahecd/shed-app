@@ -147,8 +147,28 @@ function proxima(lista = reunioes, agora = Date.now()) {
   }).filter(({ r, em }) => em > agora && new Date(em - 108e5).getUTCDay() === r.dia).sort((a, b) => a.em - b.em)[0]?.r;
 }
 const hora = (r) => r.hora.replace(/^0/, "").replace(":00", "h");
+/* A reunião que está acontecendo (até 1h30 depois de começar) ou a próxima. */
+function reuniaoDaVez() { const r = proxima(reunioes, Date.now() - 54e5); return r && { r, agora: r !== proxima(), hoje: r.dia === new Date(Date.now() - 108e5).getUTCDay() }; }
+/* Um quadradinho por projeto da reunião, com a última build e o feedback. */
+function montaProjetos(el) {
+  const m = reuniaoDaVez(), l = !m ? [] : m.r.quem.length ? jogos.filter((j) => j.donos.some((d) => m.r.quem.includes(d))) : jogos;
+  const nova = JSON.stringify([m, l.map((j) => [j.id, j.nome, j.emoji, j.cor, j.build?.url, docDe(j)])]);
+  if (el.feito === nova) return;
+  el.feito = nova; el.classList.toggle("muitos", l.length > 4);
+  const ul = cria("ul");
+  ul.append(...l.map((j) => {
+    const li = cria("li"), b = j.build ? link("Build", j.build.url) : cria("span", "", "Sem build"), u = docDe(j), f = u ? link("Feedback", u) : cria("span", "", "Sem doc");
+    li.style.setProperty("--cor", j.cor);
+    if (j.build) b.setAttribute("aria-label", `Última build de ${j.nome}`);
+    if (u) { f.setAttribute("aria-label", `Feedback de ${j.nome}`); f.onclick = () => { foiEscrever = Date.now(); }; }
+    const h = cria("strong"); h.append(cria("i", "", j.emoji), j.nome); li.append(h, b, f);
+    return li;
+  }));
+  el.replaceChildren(cria("h3", "", !m ? "Nenhuma reunião marcada" : `${m.agora ? "Reunião agora" : `${m.hoje ? "Hoje" : DIAS[m.r.dia]}, ${hora(m.r)}`}${m.r.quem.length ? "" : " · Todos os projetos"}`), l.length ? ul : cria("p", "", m ? "Nenhum projeto de quem apresenta." : ""));
+}
 function montaTelao() {
-  const r = proxima();
+  const m = reuniaoDaVez(), r = m?.r;
+  $("#qual").textContent = m?.agora ? "Reunião agora" : "Próxima reunião";
   $("#quando").textContent = r ? `${DIAS[r.dia]}, ${hora(r)}` : jogos.length ? "Nenhuma marcada" : "…";
   $("#quem").textContent = !r ? "" : r.quem.length ? `Apresentam: ${r.quem.join(", ")}` : "Participação geral";
   const liga = $("#telao").getAttribute("aria-pressed") === "true";
@@ -338,7 +358,7 @@ function buscaFb(conferir = false) {
   return buscandoFb = (async () => {
     const r = await chama("feedback", { conferir }).catch(() => null), d = await r?.json().catch(() => null);
     if (!r?.ok || !d?.feedbacks) throw new Error(d?.error ?? "Sem conexão. Tente de novo.");
-    fb = d; fbEm = Date.now();
+    fb = d; fbEm = Date.now(); montaProjetos($("#projetos2")); window.g3?.projetos();
     if (murando && $("#papel").open) montaMural();
     if (aberto) { const n = $("#itens [data-tipo=mural] small"); if (n) n.textContent = quantos(aberto); const a = $("#itens a[data-tipo=fala]"); if (a && docDe(aberto)) a.href = docDe(aberto); }
     return d;
@@ -476,6 +496,7 @@ $("#balcao").onclick = () => {
 /* ---------- Reuniões: as duas salas ---------- */
 let salas = null, pediuSalas = 0;
 function montaSalas(erro = false) {
+  montaProjetos($("#projetos2"));
   const q = salas?.discord.quem, r = proxima();
   $("#qreuniao").textContent = r ? `Próxima: ${DIAS[r.dia].toLowerCase()}, ${hora(r)} · ${r.quem.length ? `Apresentam: ${r.quem.join(", ")}` : "Participação geral"}` : "Nenhuma marcada";
   $("#qsala").textContent = q?.length ? `${conta(q.length, "pessoa", "pessoas")} na sala` : "Entrar nas salas";
@@ -483,7 +504,7 @@ function montaSalas(erro = false) {
   $("#sdiscord").textContent = q?.length ? `${conta(q.length, "pessoa", "pessoas")} da equipe agora` : q ? "Ninguém da equipe agora" : salas || erro ? "Não consegui ver quem está" : "Vendo quem está…";
   $("#sclickup").textContent = salas?.clickup.url ? "O ClickUp não mostra quem está" : salas ? "Falta o link da sala" : erro ? "Sem conexão" : "Buscando…";
   for (const [a, s] of [["#edc", salas?.discord], ["#ecu", salas?.clickup]]) { $(a).hidden = !s?.url; if (s?.url) $(a).href = s.url; }
-  $("#edc").textContent = salas ? `Ir para ${salas.discord.nome}` : "";
+  $("#edc").textContent = "Entrar na call";
   $("#dentrosala").replaceChildren(...(q ?? []).map((p) => {
     const li = cria("li"), f = cria("span", "", p.nome[0]);
     if (p.foto) { const i = new Image(); i.alt = ""; i.onload = () => f.replaceChildren(i); i.src = p.foto; } // sem foto, fica a inicial
@@ -766,7 +787,7 @@ const corpo = document.body.classList;
 function sem3d() { window.g3 = null; corpo.remove("espera3", "g3", "andando"); }
 window.shed = {
   get jogos() { return jogos; }, get eu() { return eu; }, get salas() { return salas; }, get ideias() { return ideias; }, get ocupado() { return ocupado; }, get aberto() { return aberto; },
-  achar, naOrdem, meuTeste, pendente, alugada, prazo, conta, proxima, DIAS, hora, abrir, fala, SOM, afaz, buscaSalas, sem3d,
+  achar, naOrdem, reuniaoDaVez, montaProjetos, meuTeste, pendente, alugada, prazo, conta, proxima, DIAS, hora, abrir, fala, SOM, afaz, buscaSalas, sem3d,
   acesa: (id) => !!caixas.get(id)?.classList.contains("acesa"),
 };
 if ((() => { try { return document.createElement("canvas").getContext("webgl2"); } catch { return null; } })()) {

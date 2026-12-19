@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shed of Ideas</title>
 <link rel="icon" href="egor.png">
-<link rel="stylesheet" href="shed.css?v=ce0deee4">
+<link rel="stylesheet" href="shed.css?v=97fc48a6">
 </head>
 <body>
 <main id="galpao">
@@ -13,6 +13,9 @@
     <div id="vento3" aria-hidden="true"></div><canvas id="tela3" tabindex="0" aria-label="Galpão em 3D. Use os botões para andar. Na estante, as setas escolhem a fita e Enter abre."></canvas>
     <span id="nome3" hidden></span>
     <button id="volta3" aria-label="Voltar" hidden>✕</button>
+    <a class="fone3" id="fone-clickup" target="_blank" rel="noopener noreferrer" aria-label="Entrar na call do ClickUp" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 2.5 10 7 8 9.8a14 14 0 0 0 6.2 6.2L17 14l4.5 3.4c.3 2.3-1.700 4.300-4 4.100C9.500 20.800 3.200 14.500 2.500 6.500c-.2-2.300 1.800-4.300 4.100-4Z"/></svg><span>Entrar na call</span></a>
+    <a class="fone3" id="fone-discord" target="_blank" rel="noopener noreferrer" aria-label="Entrar na call do Discord" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 2.5 10 7 8 9.8a14 14 0 0 0 6.2 6.2L17 14l4.5 3.4c.3 2.3-1.700 4.300-4 4.100C9.500 20.800 3.200 14.500 2.500 6.500c-.2-2.300 1.800-4.300 4.100-4Z"/></svg><span>Entrar na call</span></a>
+    <section class="projetos" id="tv3" aria-label="Projetos da reunião" hidden></section>
     <div class="pe3">
       <p id="fala3" aria-live="polite">Abrindo o galpão…</p>
       <div id="sala3" hidden><p></p><a class="botao" target="_blank" rel="noopener noreferrer" hidden>Entrar</a></div>
@@ -27,7 +30,7 @@
   <aside class="lado">
     <div class="quadros">
     <button class="telao" id="telao" aria-pressed="false">
-      <small>Próxima reunião</small>
+      <small id="qual">Próxima reunião</small>
       <strong id="quando"></strong>
       <span id="quem"></span>
     </button>
@@ -89,8 +92,9 @@
   <header class="etiqueta"><div><h2 id="treunioes">Reuniões</h2><p id="qreuniao"></p></div><button class="fecha" aria-label="Fechar">✕</button></header>
   <div class="salas">
     <section class="sala dc"><h3>Discord</h3><p id="sdiscord" role="status"></p><ul id="dentrosala"></ul><a class="botao" id="edc" target="_blank" rel="noopener noreferrer" hidden>Entrar</a></section>
-    <section class="sala cu"><h3>ClickUp</h3><p id="sclickup"></p><a class="botao" id="ecu" target="_blank" rel="noopener noreferrer" hidden>Entrar</a></section>
+    <section class="sala cu"><h3>ClickUp</h3><p id="sclickup"></p><a class="botao" id="ecu" target="_blank" rel="noopener noreferrer" hidden>Entrar na call</a></section>
   </div>
+  <section class="projetos" id="projetos2" aria-label="Projetos da reunião"></section>
 </dialog>
 
 <dialog id="ideias" aria-labelledby="tideias">
@@ -110,8 +114,8 @@
   <div class="bilhetes" id="bilhetes" tabindex="0" aria-label="Feedbacks"></div>
 </dialog>
 <canvas id="po" popover="manual" aria-hidden="true"></canvas>
-<script src="discord.js?v=ce0deee4"></script>
-<script id="m3d" data-src="galpao3d.js?v=ce0deee4" data-cena="galpao.glb?v=ce0deee4"></script>
-<script src="shed.js?v=ce0deee4"></script>
+<script src="discord.js?v=97fc48a6"></script>
+<script id="m3d" data-src="galpao3d.js?v=97fc48a6" data-cena="galpao.glb?v=97fc48a6"></script>
+<script src="shed.js?v=97fc48a6"></script>
 </body>
 </html>
