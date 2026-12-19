@@ -3,16 +3,11 @@ const $ = (s, r = document) => r.querySelector(s);
 let jogos = [], reunioes = [], links = {}, eu = null; // chegam em recebe()
 const calmo = matchMedia("(prefers-reduced-motion: reduce)");
 const FASES = { "prototipo": "🧪 Protótipo", "vertical-slice": "🧩 Vertical slice", "demo": "🎮 Demo", "pagina-steam": "🛒 Página Steam", "early-access": "🚧 Early Access", "lancado": "🏆 1.0 lançado" };
-const ORDEM = Object.keys(FASES);
 const sorteia = (l) => l[Math.floor(Math.random() * l.length)];
 
-/* A madeira é do protótipo; a partir da demo a caixa ganha a cor do jogo. */
+/* Cor do jogo e a cor de letra que dá para ler em cima dela. */
 function pinta(el, j) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(j.cor.slice(i, i + 2), 16));
-  const tons = ORDEM.indexOf(j.fase) >= 2
-    ? [j.cor, `color-mix(in srgb,${j.cor} 80%,#1b0f2b)`, `color-mix(in srgb,${j.cor} 55%,#1b0f2b)`, `color-mix(in srgb,${j.cor} 28%,#1b0f2b)`]
-    : ["var(--m1)", "var(--m2)", "var(--m3)", "var(--m4)"];
-  tons.forEach((t, i) => el.style.setProperty("--c" + (i + 1), t));
   el.style.setProperty("--cor", j.cor);
   el.style.setProperty("--letra", .299 * r + .587 * g + .114 * b > 130 ? "#1b0f2b" : "#ffffff");
 }
@@ -86,28 +81,42 @@ function egor(t, pula = true, pose) {
   if (pula && !calmo.matches) $(".bancada img").animate({ translate: ["0 0", "0 8px", "0 -34px", "0 0", "0 -8px", "0 0"], scale: ["1", "1.1 .86", ".94 1.1", "1.08 .9", "1", "1"] }, { duration: 620, easing: "ease-out" });
 }
 
-/* ---------- Prateleira ---------- */
-const caixas = new Map();
+/* ---------- Estante: uma fita por jogo ---------- */
+const caixas = new Map(); // id do jogo → botão da fita na estante
 const achar = (id) => jogos.find((j) => j.id === id);
+function desenhoFita(j) { // rótulo com a cor do jogo e os dois carretéis
+  const f = cria("span", "fita"), r = cria("span", "rotulo"), v = cria("span", "carretel");
+  r.append(cria("b", "", j.emoji), cria("strong", "", j.nome)); v.append(cria("i"), cria("i")); f.append(r, v);
+  pinta(f, j);
+  return f;
+}
+/* Primeiro as fitas com teste seu, das mais atrasadas às mais folgadas. */
+function naOrdem() {
+  const vez = (j) => { const t = meuTeste(j.id); return t && pendente(t) ? t.venc ?? 9e15 : Infinity; };
+  return jogos.map((j) => [j, vez(j)]).sort((a, b) => a[1] === b[1] ? 0 : a[1] - b[1]).map(([j]) => j);
+}
 function montaPrateleira() {
-  if (jogos.length !== caixas.size || jogos.some((j) => !caixas.has(j.id))) {
+  const ordem = naOrdem();
+  if (ordem.map((j) => j.id).join() !== [...caixas.keys()].join()) {
     caixas.clear(); $("#prateleira").replaceChildren();
-    for (const { id } of jogos) {
+    for (const { id } of ordem) {
       const vaga = cria("div", "vaga"), c = cria("button", "caixa");
-      c.append(cria("b"), cria("span"));
+      c.append(cria("small", "prazo"), cria("span", "fita"), cria("small", "donos"));
       c.onclick = () => abrir(achar(id));
-      c.onmouseenter = () => { SOM.passa(); c.onfocus(); };
-      c.onfocus = () => { const j = achar(id); if (!ocupado && !aberto) fala(`${j.nome}, por ${j.donos.join(", ") || "alguém a definir"}.`); };
+      c.onmouseenter = () => SOM.passa();
       vaga.append(c); $("#prateleira").append(vaga); caixas.set(id, c);
     }
   }
   for (const j of jogos) {
-    const c = caixas.get(j.id);
-    c.setAttribute("aria-label", `Abrir a caixa de ${j.nome}`);
-    c.firstChild.textContent = j.emoji; c.lastChild.textContent = j.nome; pinta(c, j);
+    const c = caixas.get(j.id), m = meuTeste(j.id), t = m && pendente(m) ? m : null, q = t && alugada(t), p = $(".prazo", c);
+    $(".fita", c).replaceWith(desenhoFita(j));
+    $(".donos", c).textContent = j.donos.join(", ");
+    p.hidden = !t; p.textContent = t ? (q ? "Com você" : prazo(t)) : "";
+    p.classList.toggle("late", !!t && !q && t.situacao === "late"); p.classList.toggle("comigo", !!q);
+    c.setAttribute("aria-label", `Abrir ${j.nome}${j.donos.length ? `, por ${j.donos.join(", ")}` : ""}${t ? `. Seu teste: ${q ? "com você, " : ""}${prazo(t)}` : ""}`);
   }
 }
-/* As caixas perto do impacto pulam, com força pela distância. */
+/* As fitas perto do impacto pulam, com força pela distância. */
 function sacode(c, forca = 10) {
   if (calmo.matches) return;
   const a = c.getBoundingClientRect();
@@ -142,7 +151,7 @@ $("#telao").onclick = () => {
   $("#telao").setAttribute("aria-pressed", liga);
   const vez = montaTelao();
   if (liga) vez.forEach((j, i) => { SOM.item(i); if (!calmo.matches) caixas.get(j.id).animate({ translate: ["0 0", "0 -20px", "0 0"], scale: ["1", "1.05", "1"] }, { duration: 340, delay: i * 70, easing: "ease-out" }); });
-  egor(!liga ? "Escolhe uma caixa aí." : vez.length ? "Acendi as caixas de quem apresenta." : "Nessa todo mundo participa.");
+  egor(!liga ? "Escolhe uma fita aí." : vez.length ? "Acendi as fitas de quem apresenta." : "Nessa todo mundo participa.");
 };
 
 /* ---------- O que tem dentro ---------- */
@@ -159,16 +168,26 @@ const ART = {
 function conteudo(j) {
   const t = j.testes, falta = t.atraso + t.prazo, meu = meuTeste(j.id);
   return [
-    j.build ? ["build", "Baixar build", j.build.nome || "Última do ClickUp", j.build.url] : ["build", "Build", "Ainda sem link"],
-    meu ? ["fala", "Dar feedback", meu.situacao === "done" ? "Já enviado. Mandar mais" : pendente(meu) ? `Seu teste: ${prazo(meu)}` : "Sem pedido agora, mas pode", () => escreve(meu)]
+    j.build ? ["build", "Última build", j.build.nome || "Do ClickUp", j.build.url]
+      : ["build", "Sem link de build", j.donos.length ? `Peça para ${j.donos.join(" ou ")}` : "Veja no card do ClickUp"],
+    meu ? ["fala", pendente(meu) ? "Devolver com feedback" : "Dar feedback", pendente(meu) ? "Vai para o seu card" : meu.situacao === "done" ? "Já enviado. Mandar mais" : "Sem pedido agora, mas pode", () => escreve(meu)]
       : ["fala", "Feedback", eu ? "Sem card de teste no seu nome" : "Ver os cards no ClickUp", links.testes, true],
-    ["journal", "Dev Journal", "Conversa e devlogs", links.canal + j.journal],
+    j.journal ? ["journal", "Dev Journal", "Conversa e devlogs", links.canal + j.journal] : ["journal", "Dev Journal", "Ainda não tem"],
     ...(j.lista ? [["lista", "Todolist", "O que falta fazer", j.lista]] : []),
-    ["card", "Card no ClickUp", "Tarefa principal", j.card],
+    ["card", "Card no ClickUp", j.card ? "Tarefa principal" : "Não encontrei", j.card],
     ["testes", "Testes", falta ? `${falta} ${falta === 1 ? "pendente" : "pendentes"}` : "Nenhum pendente", links.testes],
     ...(j.doc ? [["doc", "Mural de feedback", "Google Docs da equipe", j.doc]] : []),
-    j.ficha ? ["ficha", "Ficha de visão", "No Dev Journal", links.canal + j.journal] : ["ficha", "Ficha de visão", "Vazia. Preencher no #shed", links.canal + links.shed, true],
+    ...(!j.journal ? [] : [j.ficha ? ["ficha", "Ficha de visão", "No Dev Journal", links.canal + j.journal] : ["ficha", "Ficha de visão", "Vazia. Preencher no #shed", links.canal + links.shed, true]]),
   ];
+}
+/* Seu teste desse jogo: prazo, "Com você" e a caixinha de quem já tem o arquivo. */
+function montaTeste(j) {
+  const m = meuTeste(j.id), t = m && pendente(m) ? m : null, q = t && !!alugada(t);
+  $("#meuteste").hidden = !t;
+  if (!t) return;
+  $("#mprazo").textContent = `${t.situacao === "late" ? "🔴" : "🟡"} Seu teste: ${prazo(t)}`;
+  $("#calugada").hidden = !q; $("#tenho").checked = q; $("#mcard").href = t.url;
+  $("#tenho").onchange = (e) => { if (e.target.checked) return pegou(t); memoria.apaga(aluguel(t)); SOM.item(0); montaTeste(j); montaPrateleira(); };
 }
 function enche(j) {
   $("#selo").textContent = j.emoji;
@@ -180,10 +199,12 @@ function enche(j) {
     FASES[j.fase] ?? j.fase, dias.length && `📅 ${dias.join(" e ")}`,
     t.atraso && `🔴 ${t.atraso} em atraso`, t.prazo && `🟡 ${t.prazo} no prazo`, t.feito && `🟢 ${t.feito} ${t.feito === 1 ? "feito" : "feitos"}`,
   ].filter(Boolean).map((x) => cria("li", "", x)));
+  montaTeste(j);
   $("#itens").replaceChildren(...conteudo(j).map(([tipo, nome, nota, url, vazio], i) => {
     const a = cria(typeof url === "function" ? "button" : url ? "a" : "div", "item" + (vazio || !url ? " vazio" : ""));
     if (typeof url === "function") a.onclick = url;
     else if (url) { a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+    if (tipo === "build" && url) a.onclick = () => { const m = meuTeste(j.id); if (m && pendente(m) && !alugada(m)) pegou(m); };
     a.style.setProperty("--g", [-1.4, 1, -.6, 1.5, -1, .7, -1.2][i % 7] + "deg");
     a.innerHTML = `<svg viewBox="0 0 52 52" fill="none" stroke="#1b0f2b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ART[tipo]}</svg>`;
     const d = cria("div"); d.append(cria("strong", "", nome), cria("small", "", nota)); a.append(d);
@@ -192,7 +213,7 @@ function enche(j) {
 }
 
 /* ---------- Bancada ---------- */
-const meuTeste = (jogo) => { const l = eu?.testes.filter((t) => t.jogo === jogo) ?? []; return l.find(pendente) ?? l[0]; };
+const meuTeste = (jogo) => { const l = eu ? [...afaz(), ...eu.testes].filter((t) => t.jogo === jogo) : []; return l.find(pendente) ?? l[0]; };
 const pendente = (t) => t.situacao === "late" || t.situacao === "requested";
 const conta = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const diaDe = (ms) => Math.floor((ms - 108e5) / 864e5);
@@ -209,7 +230,8 @@ function montaBancada() {
   const testes = afaz(), P = { block: 0, next: 1 }, tarefas = [...eu.tarefas ?? []].sort((a, b) => (P[a.prio] ?? 2) - (P[b.prio] ?? 2));
   const temLista = eu.lista || eu.tarefas === null;
   $("#resumo").textContent = temLista && eu.tarefas ? conta(tarefas.length, "tarefa", "tarefas") : "Sua agenda";
-  $("#qfitas").textContent = testes.length ? conta(testes.length, "fita", "fitas") : "Tudo devolvido";
+  const feitos = eu.testes.filter((t) => t.situacao === "done").length;
+  $("#qfitas").textContent = feitos + testes.length ? `${feitos} de ${feitos + testes.length} carimbos` : "Nenhum teste ainda";
   $("#dono").textContent = `Bancada: ${eu.nome}`;
   const r = proxima(reunioes.filter((x) => x.quem.includes(eu.nome))), g = proxima();
   $("#agenda").textContent = [r && `Você apresenta ${DIAS[r.dia].toLowerCase()}, ${hora(r)}`, g && g !== r && `Próxima reunião: ${DIAS[g.dia].toLowerCase()}, ${hora(g)}`].filter(Boolean).join(" · ");
@@ -287,17 +309,13 @@ $("#form").onsubmit = async (e) => {
     t.situacao = "done";
   }
   if (r.status) { novos = null; memoria.apaga(aluguel(t)); } // dados buscados antes do envio já estão velhos
-  montaBancada(); if (aberto) enche(aberto);
-  if (r.status && $("#locadora").open) { $("#papel").close(); return devolvida(t); }
+  montaBancada();
+  if (r.status) return devolvida(t);
   $("#envia").textContent = "Enviado";
-  avisa(r.status ? "Entregue! Está no card do ClickUp, marcado como feedback feito." : "O texto chegou ao card, mas o status não mudou. Marque \"feedback feito\" no ClickUp.", !r.status);
-  SOM.abre(); egor("Feedback entregue. Valeu!", true, "amei");
-  const q = $("#form").getBoundingClientRect();
-  solta(q.x + q.width / 2, q.y + q.height / 2, 60, ["#f5a83c", "#8fd694", "#dda6f5", "#9061cc", "#fff3b8"], { forca: 13, sobe: 12, peso: .34, tam: 13, largo: q.width * .7 });
+  avisa("O texto chegou ao card, mas o status não mudou. Marque \"feedback feito\" no ClickUp.", true);
 };
 
-/* ---------- Locadora: cada teste pendente é uma fita ---------- */
-let fita = null, trocando = false;
+/* ---------- Carteirinha: um carimbo por teste devolvido ---------- */
 const aluguel = (t) => "aluguel:" + t.id; // lembrete só deste aparelho; o que vale é o card no ClickUp
 const alugada = (t) => Number(memoria.le(aluguel(t))) || 0;
 const atende = (t, pose = "placa") => {
@@ -305,80 +323,25 @@ const atende = (t, pose = "placa") => {
   rosto($(".atende img"), pose); $(".balconista b").hidden = pose !== "placa";
   if (!calmo.matches) $(".atende img").animate({ translate: ["0 0", "0 6px", "0 -20px", "0 0"], scale: ["1", "1.1 .86", ".95 1.08", "1"] }, { duration: 460, easing: "ease-out" });
 };
-const corDe = (t) => achar(t.jogo) ?? { cor: "#9061cc", fase: "demo" };
-function desenhoFita(t) { // frente da fita: rótulo com a cor do jogo e os dois carretéis
-  const f = cria("span", "fita"), r = cria("span", "rotulo"), v = cria("span", "carretel");
-  r.append(cria("b", "", t.emoji), cria("strong", "", t.nome)); v.append(cria("i"), cria("i")); f.append(r, v);
-  pinta(f, corDe(t));
-  return f;
-}
-function montaLoja() {
-  const l = afaz().sort((a, b) => !!alugada(b) - !!alugada(a)), feitos = eu.testes.filter((t) => t.situacao === "done");
-  $("#hfitas").textContent = l.length ? `${conta(l.length, "fita", "fitas")} no seu nome` : "Nenhuma fita para devolver 🎉";
-  $("#fitas").replaceChildren(...l.map((t, i) => {
-    const li = cria("li"), b = cria("button", "alugar" + (t.situacao === "late" ? " late" : "")), q = alugada(t);
-    b.dataset.id = t.id; b.style.setProperty("--g", [-1.2, .8, -.5, 1.3][i % 4] + "deg");
-    b.append(desenhoFita(t), cria("small", "", q ? `Com você · ${prazo(t)}` : prazo(t)));
-    b.classList.toggle("comigo", !!q);
-    b.onclick = () => pegaFita(t, b); b.onmouseenter = () => SOM.passa();
-    li.append(b); return li;
-  }));
-  $("#socio").textContent = `Sócio: ${eu.nome}`;
-  const total = feitos.length + l.length;
-  $("#qcarimbos").textContent = total ? `${feitos.length} de ${total} ${total === 1 ? "devolvida" : "devolvidas"}` : "Nenhum teste ainda";
+function montaCarteira() {
+  const l = afaz(), feitos = eu.testes.filter((t) => t.situacao === "done"), total = feitos.length + l.length;
+  $("#socio").textContent = `Carteirinha: ${eu.nome}`;
+  $("#qcarimbos").textContent = total ? `${feitos.length} de ${total} ${total === 1 ? "teste devolvido" : "testes devolvidos"}` : "Nenhum teste ainda";
   $("#carimbos").replaceChildren(...[...feitos, ...l].map((t) => {
     const li = cria("li", t.situacao === "done" ? "ok" : "", t.emoji);
     li.dataset.id = t.id; li.title = `${t.nome}: ${t.situacao === "done" ? "devolvida" : "falta devolver"}`; li.setAttribute("aria-label", li.title);
     return li;
   }));
-  const top = jogos.filter((j) => j.testes.feito).sort((a, b) => b.testes.feito - a.testes.feito).slice(0, 3);
+  const p = l[0], top = jogos.filter((j) => j.testes.feito).sort((a, b) => b.testes.feito - a.testes.feito).slice(0, 3);
+  $("#proxima").hidden = !p;
+  if (p) { $("#proxima").textContent = `Próxima fita: ${p.nome}`; $("#proxima").onclick = () => { $("#carteirinha").close(); const j = achar(p.jogo); if (j) abrir(j); else escreve(p); }; }
   $(".top").hidden = !top.length;
   $("#top").replaceChildren(...top.map((j) => { const li = cria("li"); li.append(cria("span", "", `${j.emoji} ${j.nome}`), cria("b", "", conta(j.testes.feito, "teste", "testes"))); return li; }));
   return l;
 }
 function saudacao(l) {
   const tarde = l.filter((t) => t.situacao === "late").length, com = l.find(alugada);
-  return com ? `E aí, zerou ${com.nome}?` : tarde > 2 ? `${tarde} atrasadas! A multa é um feedback.` : tarde ? "Tem fita atrasada aí, hein." : l.length ? "Qual vai levar hoje?" : "Conta limpa! Sócio exemplar.";
-}
-function enchecapa() {
-  const t = fita, j = achar(t.jogo), q = alugada(t), acoes = $("#cacoes");
-  pinta($("#capa"), corDe(t));
-  $("#carte").replaceChildren(desenhoFita(t)); $("#cnome").textContent = t.nome;
-  $("#cinfo").replaceChildren(...[`${t.situacao === "late" ? "🔴" : "🟡"} ${t.venc ? "Devolução: " : ""}${prazo(t)}`, j?.donos.length && `👤 ${j.donos.join(", ")}`, j?.build?.nome && `💾 ${j.build.nome}`].filter(Boolean).map((x) => cria("li", "", x)));
-  $("#calugada").hidden = !q;
-  $("#cpasso").textContent = q ? "Jogou? Conte o que achou e devolva a fita."
-    : j?.build ? "Baixe a build, jogue e devolva com feedback." : j?.donos.length ? `Peça o link para ${j.donos.join(" ou ")}.` : "Veja no card do ClickUp.";
-  const bt = (texto, faz, cls) => { const b = cria("button", cls, texto); b.onclick = faz; return b; };
-  const build = j?.build ? link("Última build", j.build.url) : cria("span", "semlink", "Sem link de build");
-  if (j?.build) { build.className = q ? "botao claro" : "botao"; build.onclick = () => { if (!alugada(t)) pegou(t); }; }
-  const tenho = cria("label", "tenho"), cx = cria("input");
-  cx.type = "checkbox"; cx.checked = !!q; tenho.append(cx, "Já tenho o arquivo da build");
-  cx.onchange = () => { if (cx.checked) return pegou(t, true); memoria.apaga(aluguel(t)); SOM.item(0); enchecapa(); atende("Sem problema, guardei."); $("#cacoes input").focus(); };
-  const devolver = bt("Devolver com feedback", () => escreve(t), q ? "botao" : "botao claro");
-  acoes.replaceChildren(...(q ? [devolver, build] : [build, devolver]), tenho);
-  acoes.append(link("Ver o card", t.url), bt("Outras fitas", voltaEstante, "simples"));
-}
-/* A fita sai da estante, vira e mostra o verso. */
-function pegaFita(t, de) {
-  if (trocando) return;
-  const a = de.getBoundingClientRect(), capa = $("#capa");
-  fita = t; enchecapa(); $("#estante").hidden = true; capa.hidden = false; $(".acervo").scrollTop = 0;
-  SOM.pega(); if (alugada(t)) atende("Veio devolver?", "espia"); else if (t.situacao === "late") atende("Essa já devia ter voltado...", "nervoso"); else atende("Boa escolha!");
-  capa.focus({ preventScroll: true });
-  if (calmo.matches) return;
-  const b = capa.getBoundingClientRect(), x = a.x + a.width / 2 - b.x - b.width / 2, y = a.y + a.height / 2 - b.y - b.height / 2, s = a.width / b.width;
-  trocando = true;
-  capa.animate([
-    { transform: `perspective(1400px) translate(${x}px,${y}px) scale(${s}) rotateY(-180deg)`, easing: "cubic-bezier(.2,.7,.4,1)" },
-    { transform: "perspective(1400px) translate(0,-26px) scale(1.04) rotateY(12deg)", offset: .7, easing: "ease-in" },
-    { transform: "perspective(1400px) scale(1.03,.96)", offset: .86 }, { transform: "perspective(1400px)" },
-  ], { duration: 460 }).finished.catch(() => {}).then(() => { trocando = false; });
-  setTimeout(() => SOM.baque(), 390);
-}
-function voltaEstante() {
-  const id = fita?.id;
-  fita = null; $("#capa").hidden = true; $("#estante").hidden = false; montaLoja();
-  ($(`#fitas [data-id="${id}"]`) ?? $("#fitas button") ?? $("#locadora .fecha")).focus();
+  return com ? `E aí, zerou ${com.nome}?` : tarde > 2 ? `${tarde} atrasadas! A multa é um feedback.` : tarde ? "Tem fita atrasada aí, hein." : l.length ? "Qual vai levar hoje?" : "Conta limpa! Nada para devolver.";
 }
 function carimba(el, cores, n = 26) {
   SOM.baque();
@@ -387,31 +350,31 @@ function carimba(el, cores, n = 26) {
   el.animate({ scale: [3, .85, 1.1, 1], opacity: [0, 1, 1, 1] }, { duration: 300, easing: "cubic-bezier(.5,0,.8,.5)" });
   setTimeout(() => solta(x, y, n, cores, { forca: 9, sobe: 7, peso: .32, tam: 10 }), 120);
 }
-function pegou(t, pelaCaixa) {
+/* Baixou a build ou já tinha o arquivo: a fita fica com você. */
+function pegou(t) {
   memoria.guarda(aluguel(t), Date.now());
-  // Espera o clique terminar: se houver link, é ele que abre a build.
-  setTimeout(() => {
-    if (fita !== t) return;
-    enchecapa(); $("#calugada").hidden = false; carimba($("#calugada"), [corDe(t).cor, "#f5a83c", "#f9eef3"]);
-    atende("É sua! Rebobina antes de devolver.", "espia"); $(pelaCaixa ? "#cacoes input" : "#capa").focus({ preventScroll: true });
-  });
+  const j = achar(t.jogo);
+  montaTeste(j); montaPrateleira();
+  carimba($("#calugada"), [j.cor, "#f5a83c", "#f9eef3"]);
 }
-function devolvida(t) {
-  fita = null; $("#capa").hidden = true; $("#estante").hidden = false;
-  const l = montaLoja(), selo = $(`#carimbos [data-id="${t.id}"]`), prox = l[0];
+async function devolvida(t) {
+  $("#papel").close(); if ($("#oficina").open) $("#oficina").close();
+  if (aberto) await fechar();
+  montaPrateleira();
   egor("Feedback entregue. Valeu!", false, "amei");
-  atende(prox ? `${t.nome} devolvida! Próxima: ${prox.nome}?` : "Devolveu tudo! Sócio do mês.", prox ? "amei" : "coral");
+  const l = montaCarteira(), prox = l[0];
+  mostra($("#carteirinha"));
+  atende(prox ? `${t.nome} devolvida! Valeu!` : "Devolveu tudo! Sócio do mês.", prox ? "amei" : "coral");
+  const selo = $(`#carimbos [data-id="${t.id}"]`);
   selo?.scrollIntoView({ block: "nearest" });
-  if (selo) carimba(selo, ["#f5a83c", "#8fd694", "#dda6f5", "#fff3b8"], prox ? 40 : 110);
-  SOM.abre(); ($("#fitas button") ?? $("#locadora .fecha")).focus({ preventScroll: true });
+  await Promise.all($("#carteirinha").getAnimations().map((a) => a.finished.catch(() => {}))); // o carimbo cai depois que a janela pousa
+  if (selo?.isConnected && $("#carteirinha").open) { carimba(selo, ["#f5a83c", "#8fd694", "#dda6f5", "#fff3b8"], prox ? 40 : 110); SOM.abre(); }
 }
 $("#balcao").onclick = () => {
   if (ocupado || aberto || !eu) return;
-  fita = null; $("#capa").hidden = true; $("#estante").hidden = false;
-  const l = montaLoja();
-  mostra($("#locadora"), [...document.querySelectorAll("#fitas li")]); atende(saudacao(l), l.length ? "placa" : "coral");
+  const l = montaCarteira();
+  mostra($("#carteirinha"), [...document.querySelectorAll("#carimbos li")]); atende(saudacao(l), l.length ? "placa" : "coral");
 };
-$("#locadora").addEventListener("cancel", (e) => { if (e.target === $("#locadora") && fita) { e.preventDefault(); voltaEstante(); } });
 
 /* ---------- Parede de ideias ---------- */
 let ideias = null, pedido = 0, escrevendo = 0;
@@ -516,12 +479,11 @@ $("#parede").onclick = () => {
 let larguraAntes = innerWidth;
 addEventListener("resize", () => { if (innerWidth !== larguraAntes) { larguraAntes = innerWidth; montaParede(); } });
 
-/* ---------- A caixa vem para a frente ---------- */
-const frente = $("#frente"), voo = $(".voo"), cena = $(".cena"), cubo = $(".cubo"), tampa = $(".tampa"), raios = $(".raios"), dentro = $(".dentro");
+/* ---------- A fita vem para a frente ---------- */
+const frente = $("#frente"), voo = $(".voo"), cena = $(".cena"), cubo = $(".cubo"), raios = $(".raios"), dentro = $(".dentro");
 let aberto = null, ocupado = false, pular = false, ritmo = 1, ativas = [];
 const vistas = new Set();
 const gira = (x, y, z = 0) => `rotateX(${x}deg) rotateY(${y}deg) rotateZ(${z}deg)`;
-const T = (a) => `translateZ(calc(var(--d)/-2)) rotateX(${a}deg)`;
 const MOLA = "cubic-bezier(.25,1.6,.45,1)";
 async function move(el, quadros, ms, easing = "ease-out", delay = 0) {
   const ja = pular || calmo.matches;
@@ -542,12 +504,12 @@ const tremor = (f) => move(frente, { translate: ["0 0", `${f}px ${f}px`, `${-f}p
 async function abrir(j) {
   if (ocupado || aberto) return;
   ocupado = true; pular = false; aberto = j;
-  ritmo = vistas.has(j.id) ? 1.5 : 1; vistas.add(j.id); // já viu essa caixa: abre mais rápido
+  ritmo = vistas.has(j.id) ? 1.5 : 1; vistas.add(j.id); // já viu essa fita: abre mais rápido
   const c = caixas.get(j.id), cores = [j.cor, "#f5a83c", "#8fd694", "#dda6f5", "#f9eef3"];
   pinta(frente, j); enche(j);
-  $(".cara b").textContent = j.emoji; $(".cara span").textContent = j.nome;
+  cubo.replaceChildren(desenhoFita(j), cria("span", "verso"));
   document.body.style.overflow = "hidden"; $("#galpao").inert = true;
-  egor(sorteia(["Eita, pesada!", "Essa é boa.", "Cuidado com os dedos.", "Deixa que eu pego."]));
+  egor(sorteia(["Boa escolha!", "Essa é boa.", "Rebobinada e pronta.", "Deixa que eu pego."]));
 
   // 1. Encolhe na prateleira antes de saltar
   const pe = c.getBoundingClientRect();
@@ -565,7 +527,7 @@ async function abrir(j) {
       { transform: em(o.x * .3, o.y * .3 - 90, 1.12), offset: .62, easing: "cubic-bezier(.6,0,.9,.6)" },
       { transform: em(0, 0, 1) },
     ], 520, "linear"),
-    move(cubo, [{ transform: gira(0, 0) }, { transform: gira(-14, 24, o.x < 0 ? 12 : -12), offset: .5 }, { transform: gira(-30, -26) }], 520),
+    move(cubo, [{ transform: gira(0, 0) }, { transform: gira(-14, 200, o.x < 0 ? 12 : -12), offset: .55 }, { transform: gira(0, 360) }], 520),
   ]);
   toca("baque"); tremor(9);
   if (!pular) { const [x, , r] = centro(cena); solta(x, r.bottom, 26, POEIRA, { poeira: true, forca: 10, sobe: 1.5, peso: .03, tam: 13, largo: r.width }); }
@@ -575,11 +537,10 @@ async function abrir(j) {
   toca("treme");
   await move(cena, { transform: ["none", "rotate(-4deg)", "rotate(4deg)", "rotate(-5deg) scale(1.02)", "rotate(5deg) scale(1.04)", "scale(1.1,.88)"] }, 300, "linear");
 
-  // 4. A tampa estoura
+  // 4. Dá o play
   toca("abre"); tremor(5);
   if (!pular) { const [x, y, r] = centro(cena); solta(x, y - r.height * .4, 46, cores, { forca: 10, sobe: 13, peso: .36, tam: 13, largo: r.width * .5 }); }
   await Promise.all([
-    move(tampa, { transform: [T(90), T(232), T(196), T(210)] }, 340),
     move(cena, { transform: ["scale(1.1,.88)", "scale(.92,1.14) translateY(-14px)", "scale(1.03,.97)", "none"] }, 340),
     move(raios, { transform: ["scale(0) rotate(0deg)", "scale(1) rotate(40deg)"], opacity: [0, 1] }, 340),
   ]);
@@ -588,7 +549,7 @@ async function abrir(j) {
   dentro.style.visibility = "visible";
   const [mx, my] = centro($(".miolo")), itens = [...$("#itens").children];
   await Promise.all([
-    move(cubo, { transform: [gira(-30, -26), gira(-78, 0)] }, 300, "ease-in"),
+    move(cubo, { transform: [gira(0, 0), gira(-24, 0)] }, 300, "ease-in"),
     move(voo, { transform: ["none", "scale(2.6)"], opacity: [1, 1, 0] }, 300, "ease-in"),
     move(dentro, { transform: ["scale(.4)", "none"] }, 460, MOLA, 120),
     move(dentro, { opacity: [0, 1] }, 140, "linear", 120),
@@ -609,19 +570,18 @@ async function fechar() {
   const c = caixas.get(aberto.id), [mx, my] = centro($(".miolo"));
   frente.classList.add("abrindo");
   const itens = [...$("#itens").children];
-  // Os objetos voltam para dentro e a tampa bate
+  // Os objetos voltam para dentro da fita
   await Promise.all(itens.map((e, i) => { const [x, y] = centro(e); return move(e, { transform: ["none", `translate(${mx - x}px,${my - y}px) scale(0)`] }, 170, "ease-in", i * 14); }));
   voo.getAnimations().forEach((a) => a.cancel()); raios.getAnimations().forEach((a) => a.cancel());
   await Promise.all([
     move(dentro, { transform: ["none", "scale(.35)"], opacity: [1, 0] }, 170, "ease-in"),
-    move(cubo, { transform: [gira(-78, 0), gira(-30, -26)] }, 200),
-    move(tampa, { transform: [T(210), T(90)] }, 200, "ease-in"),
+    move(cubo, { transform: [gira(-24, 0), gira(0, 0)] }, 200),
   ]);
   toca("baque"); tremor(4);
   await move(cena, { transform: ["scale(1.1,.86)", "scale(.97,1.05)", "none"] }, 150);
   const o = origem(c); toca("pega");
   await Promise.all([
-    move(cubo, { transform: [gira(-30, -26), gira(0, 0)] }, 340),
+    move(cubo, { transform: [gira(0, 0), gira(0, -360)] }, 340),
     move(voo, [{ transform: em(0, 0, 1), easing: "ease-out" }, { transform: em(o.x * .55, o.y * .55 - 70, (1 + o.s) / 2), offset: .5, easing: "ease-in" }, { transform: em(o.x, o.y, o.s) }], 340, "linear"),
   ]);
   frente.hidden = true; frente.classList.remove("abrindo"); limpa();
@@ -644,7 +604,7 @@ addEventListener("keydown", (e) => {
   if (!aberto || $("dialog[open]")) return;
   if (e.key === "Escape") return fechar();
   if (e.key !== "Tab") return;
-  const f = [...dentro.querySelectorAll("button,a[href]")], i = f.indexOf(document.activeElement);
+  const f = [...dentro.querySelectorAll("button,a[href],input")], i = f.indexOf(document.activeElement);
   if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f.at(e.shiftKey ? -1 : 0).focus(); }
 });
 
@@ -661,8 +621,9 @@ async function atualiza() {
     const r = await chama("dados"), d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error ?? "Sem conexão.");
     buscaIdeias();
-    if (!ultimo) rosto($(".bancada img"));
-    recebe(d); ultimo = Date.now();
+    const primeira = !ultimo;
+    if (primeira) rosto($(".bancada img"));
+    recebe(d); if (primeira && eu) fala(saudacao(afaz())); ultimo = Date.now();
     $("#estado").textContent = `Dados ao vivo · ${new Date(d.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
   } catch (e) {
     $("#estado").textContent = ultimo ? "Sem conexão · mostrando os últimos dados" : "Não abriu";

@@ -21,11 +21,11 @@
     <button class="cortica" id="parede" disabled><strong>Parede de ideias</strong><span id="qideias">Buscando…</span></button>
     </div>
     <div class="bancada">
-      <p id="fala" aria-live="polite">Escolhe uma caixa aí.</p>
+      <p id="fala" aria-live="polite">Escolhe uma fita aí.</p>
       <img src="egor.png" alt="E-Gor, o ajudante do galpão" width="540" height="540">
       <div class="mesas">
         <button class="mesa" id="mesa"><strong>Sua bancada</strong><span id="resumo">Buscando…</span></button>
-        <button class="mesa loc" id="balcao"><strong>Locadora</strong><span id="qfitas">Buscando…</span></button>
+        <button class="mesa loc" id="balcao"><strong>Carteirinha</strong><span id="qfitas">Buscando…</span></button>
       </div>
     </div>
   </aside>
@@ -35,56 +35,44 @@
 </main>
 
 <div id="frente" hidden>
-  <div class="voo" aria-hidden="true"><div class="raios"></div><div class="cena"><div class="cubo">
-    <i class="f fundo"></i><i class="f tras"></i><i class="f esq"></i><i class="f dir"></i>
-    <i class="f cara"><b></b><span></span></i><i class="f tampa"></i>
-  </div></div></div>
+  <div class="voo" aria-hidden="true"><div class="raios"></div><div class="cena"><div class="cubo" id="fitona"></div></div></div>
   <section class="dentro" role="dialog" aria-modal="true" aria-labelledby="titulo">
     <header class="etiqueta">
       <span class="selo" id="selo" aria-hidden="true"></span>
       <div><h2 id="titulo"></h2><p id="sub"></p></div>
-      <button id="fechar">Guardar</button>
+      <button id="fechar" aria-label="Fechar">✕</button>
     </header>
     <div class="miolo">
       <ul class="hud" id="hud"></ul>
+      <section id="meuteste" hidden>
+        <div><strong id="mprazo"></strong><label class="tenho"><input type="checkbox" id="tenho">Já tenho o arquivo da build</label></div>
+        <b class="alugada" id="calugada" aria-hidden="true">Com você</b>
+        <a id="mcard" target="_blank" rel="noopener noreferrer">Ver meu card</a>
+      </section>
       <div class="itens" id="itens"></div>
     </div>
   </section>
 </div>
 <dialog id="oficina" aria-labelledby="dono">
-  <header class="etiqueta"><div><h2 id="dono">Sua bancada</h2><p id="agenda"></p></div><button class="fecha">Voltar</button></header>
+  <header class="etiqueta"><div><h2 id="dono">Sua bancada</h2><p id="agenda"></p></div><button class="fecha" aria-label="Fechar">✕</button></header>
   <div class="tampo">
     <section><h3 id="htarefas"></h3><ul id="tarefas"></ul><a class="botao" id="alista" target="_blank" rel="noopener noreferrer">Abrir a todolist</a></section>
     <section><h3 id="htestes"></h3><ul id="testes"></ul></section>
   </div>
 </dialog>
 
-<dialog id="locadora" aria-labelledby="tloja">
-  <header class="etiqueta"><div><h2 id="tloja">Locadora do E-Gor</h2><p>Pegue, jogue e devolva com feedback</p></div><button class="fecha">Voltar</button></header>
+<dialog id="carteirinha" aria-labelledby="socio">
+  <header class="etiqueta"><div><h2 id="socio">Carteirinha</h2><p id="qcarimbos"></p></div><button class="fecha" aria-label="Fechar">✕</button></header>
   <div class="loja">
-    <section class="acervo">
-      <div id="estante"><h3 id="hfitas"></h3><ul id="fitas"></ul></div>
-      <article id="capa" tabindex="-1" aria-labelledby="cnome" hidden>
-        <div class="arte" id="carte" aria-hidden="true"></div>
-        <div class="verso">
-          <h3 id="cnome"></h3>
-          <ul class="hud" id="cinfo"></ul>
-          <p id="cpasso"></p>
-          <div class="acoes" id="cacoes"></div>
-        </div>
-        <b class="alugada" id="calugada" aria-hidden="true">Com você</b>
-      </article>
-    </section>
-    <aside class="caixaloja">
-      <div class="atende"><p id="atende" aria-live="polite"></p><div class="balconista"><img src="egor/placa.png" alt="" width="540" height="540"><b aria-hidden="true">Aberto</b></div></div>
-      <section class="carteira"><h3 id="socio"></h3><p id="qcarimbos"></p><ul id="carimbos"></ul></section>
-      <section class="top"><h3>Mais testados pela equipe</h3><ol id="top"></ol></section>
-    </aside>
+    <div class="atende"><p id="atende" aria-live="polite"></p><div class="balconista"><img src="egor/placa.png" alt="" width="540" height="540"><b aria-hidden="true">Aberto</b></div></div>
+    <section class="carteira"><ul id="carimbos"></ul></section>
+    <button class="botao" id="proxima"></button>
+    <section class="top"><h3>Mais testados pela equipe</h3><ol id="top"></ol></section>
   </div>
 </dialog>
 
 <dialog id="ideias" aria-labelledby="tideias">
-  <header class="etiqueta"><div><h2 id="tideias">Parede de ideias</h2></div><button class="fecha">Voltar</button></header>
+  <header class="etiqueta"><div><h2 id="tideias">Parede de ideias</h2></div><button class="fecha" aria-label="Fechar">✕</button></header>
   <form id="cola">
     <label class="larga">Sua ideia<textarea name="texto" rows="2" maxlength="400" required minlength="3"></textarea></label>
     <label>Para qual jogo<select name="jogo"></select></label>
@@ -96,7 +84,7 @@
 
 <dialog id="papel" aria-labelledby="fjogo">
   <form id="form">
-    <header><h2 id="fjogo"></h2><button type="button" class="fecha">Voltar</button></header>
+    <header><h2 id="fjogo"></h2><button type="button" class="fecha" aria-label="Fechar">✕</button></header>
     <label>👍 O que funcionou<textarea name="gostei" rows="3" maxlength="5000"></textarea></label>
     <label>🐞 Bugs e problemas<textarea name="bugs" rows="4" maxlength="5000"></textarea></label>
     <label>💡 Sugestões<textarea name="ideias" rows="3" maxlength="5000"></textarea></label>
