@@ -16,7 +16,7 @@ const cria = (tag, cls, texto) => { const e = document.createElement(tag); if (c
 /* ---------- Som (feito na hora, sem arquivos) ---------- */
 let som = memoria.le("som") !== "nao", ac = null;
 function nota(de, ate, dur, vol = .12, tipo = "triangle", espera = 0) {
-  if (!som) return;
+  if (!som || navigator.userActivation?.hasBeenActive === false) return; // o navegador só deixa tocar depois do primeiro clique
   ac ??= new AudioContext();
   const t = ac.currentTime + espera, o = ac.createOscillator(), g = ac.createGain();
   o.type = tipo; o.frequency.setValueAtTime(de, t); o.frequency.exponentialRampToValueAtTime(ate, t + dur);
@@ -30,6 +30,7 @@ const SOM = {
   abre: () => [392, 523, 659, 784].forEach((f, i) => nota(f, f * 1.01, .38, .08, "triangle", i * .045)),
   item: (i) => nota(420 + i * 70, 640 + i * 90, .09, .06, "sine", .06 + i * .055),
   passa: () => nota(300, 360, .04, .025, "sine"),
+  passo: () => nota(105, 55, .09, .07, "sine"),
 };
 const botaoSom = () => { $("#som").textContent = som ? "Som ligado" : "Som desligado"; $("#som").setAttribute("aria-pressed", som); };
 $("#som").onclick = () => { som = !som; memoria.guarda("som", som ? "sim" : "nao"); botaoSom(); SOM.item(2); };
@@ -68,16 +69,18 @@ function quadro(agora) {
 const POEIRA = ["#9db7b8", "#5f8a8d", "#ffcf7d"];
 
 /* ---------- E-Gor ---------- */
-const fala = (t) => { $("#fala").textContent = t; };
+const fala = (t) => { $("#fala").textContent = $("#fala3").textContent = t; };
 /* Expressões: troca a imagem e, no galpão, volta ao normal depois de um tempo. */
 const POSES = ["placa", "nervoso", "espia", "coral", "amei"];
 const rosto = (img, p) => { img.src = p ? `egor/${p}.png` : "egor.png"; };
 addEventListener("load", () => POSES.forEach((p) => rosto(new Image(), p)));
+const cara = (p) => { rosto($(".bancada img"), p); window.g3?.pose(p); };
 let voltaRosto = 0;
 function egor(t, pula = true, pose) {
   fala(t);
-  clearTimeout(voltaRosto); rosto($(".bancada img"), pose);
-  if (pose) voltaRosto = setTimeout(() => rosto($(".bancada img")), 5000);
+  clearTimeout(voltaRosto); cara(pose);
+  if (pose) voltaRosto = setTimeout(() => cara(), 5000);
+  if (pula) window.g3?.pula();
   if (pula && !calmo.matches) $(".bancada img").animate({ translate: ["0 0", "0 8px", "0 -34px", "0 0", "0 -8px", "0 0"], scale: ["1", "1.1 .86", ".94 1.1", "1.08 .9", "1", "1"] }, { duration: 620, easing: "ease-out" });
 }
 
@@ -115,10 +118,12 @@ function montaPrateleira() {
     p.classList.toggle("late", !!t && !q && t.situacao === "late"); p.classList.toggle("comigo", !!q);
     c.setAttribute("aria-label", `Abrir ${j.nome}${j.donos.length ? `, por ${j.donos.join(", ")}` : ""}${t ? `. Seu teste: ${q ? "com você, " : ""}${prazo(t)}` : ""}`);
   }
+  window.g3?.dados();
 }
 /* As fitas perto do impacto pulam, com força pela distância. */
 function sacode(c, forca = 10) {
   if (calmo.matches) return;
+  if (window.g3 && aberto) return window.g3.sacode(aberto.id, forca);
   const a = c.getBoundingClientRect();
   for (const o of caixas.values()) {
     if (o === c) continue;
@@ -144,6 +149,7 @@ function montaTelao() {
   const liga = $("#telao").getAttribute("aria-pressed") === "true";
   const vez = jogos.filter((j) => r && j.donos.some((d) => r.quem.includes(d)));
   for (const j of jogos) caixas.get(j.id).classList.toggle("acesa", liga && vez.includes(j));
+  window.g3?.dados();
   return vez;
 }
 $("#telao").onclick = () => {
@@ -277,6 +283,7 @@ function afasta(dlg) {
 }
 /* Janelas: crescem de onde a pessoa clicou, os papéis caem um a um. */
 function mostra(dlg, pecas = [], de = null) {
+  if (window.g3) de = null; // no 3D, quem chega perto é a câmera
   const antes = de && centro(de);
   if (de && !calmo.matches) aproxima(dlg, de);
   dlg.showModal(); porCima(); SOM.pega();
@@ -284,7 +291,8 @@ function mostra(dlg, pecas = [], de = null) {
   if (antes) {
     const [x, y] = centro(dlg);
     dlg.animate({ transform: [`translate(${antes[0] - x}px,${antes[1] - y}px) scale(.12)`, "none"], opacity: [0, 1, 1] }, { duration: 420, delay: 90, easing: "cubic-bezier(.2,1.15,.4,1)", fill: "backwards" });
-  } else dlg.animate({ transform: ["translateY(60vh) rotate(4deg)", "none"], opacity: [0, 1] }, { duration: 420, easing: MOLA });
+  } else if (window.g3) dlg.animate({ transform: ["scale(.6)", "none"], opacity: [0, 1] }, { duration: 320, easing: MOLA });
+  else dlg.animate({ transform: ["translateY(60vh) rotate(4deg)", "none"], opacity: [0, 1] }, { duration: 420, easing: MOLA });
   pecas.forEach((e, i) => { SOM.item(Math.min(i, 8)); e.animate({ transform: ["translateY(-50px) scale(1.3) rotate(8deg)", "none"], opacity: [0, 1] }, { duration: 360, delay: 120 + i * 35, easing: MOLA, fill: "backwards" }); });
 }
 for (const d of document.querySelectorAll("dialog")) {
@@ -360,7 +368,7 @@ function montaCarteira() {
   }));
   const p = l[0], top = jogos.filter((j) => j.testes.feito).sort((a, b) => b.testes.feito - a.testes.feito).slice(0, 3);
   $("#proxima").hidden = !p;
-  if (p) { $("#proxima").textContent = `Próxima fita: ${p.nome}`; $("#proxima").onclick = () => { $("#carteirinha").close(); const j = achar(p.jogo); if (j) abrir(j); else escreve(p); }; }
+  if (p) { $("#proxima").textContent = `Próxima fita: ${p.nome}`; $("#proxima").onclick = () => { $("#carteirinha").close(); const j = achar(p.jogo); if (!j) escreve(p); else if (window.g3) window.g3.leva(j); else abrir(j); }; }
   $(".top").hidden = !top.length;
   $("#top").replaceChildren(...top.map((j) => { const li = cria("li"); li.append(cria("span", "", `${j.emoji} ${j.nome}`), cria("b", "", conta(j.testes.feito, "teste", "testes"))); return li; }));
   return l;
@@ -419,6 +427,7 @@ function montaSalas(erro = false) {
     li.append(f, p.nome);
     return li;
   }));
+  window.g3?.salas();
 }
 async function buscaSalas() {
   const n = ++pediuSalas;
@@ -432,7 +441,7 @@ $("#porta").onclick = () => {
   montaSalas(); mostra($("#reunioes"), [...document.querySelectorAll(".sala")], $("#porta"));
   egor(salas?.discord.quem?.length ? "Tem gente na sala!" : "Qual sala vai ser?"); buscaSalas();
 };
-setInterval(() => { if (!document.hidden && $("#reunioes").open) buscaSalas(); }, 2e4);
+setInterval(() => { if (!document.hidden && ($("#reunioes").open || ["reunioes", "discord", "clickup"].includes(window.g3?.lugar))) buscaSalas(); }, 2e4);
 
 /* ---------- Parede de ideias ---------- */
 let ideias = null, pedido = 0, escrevendo = 0;
@@ -478,6 +487,7 @@ function montaParede() {
   $("#parede").disabled = !ideias;
   if (!ideias) return;
   $("#qideias").textContent = conta(ideias.length, "ideia", "ideias");
+  window.g3?.ideias();
   const onde = new Map([...document.querySelectorAll(".ideia")].map((e) => [e.dataset.id, e.getBoundingClientRect()]));
   const foco = document.activeElement?.closest(".ideia") && [document.activeElement.closest(".ideia").dataset.id, document.activeElement.dataset.f];
   const n = innerWidth < 560 ? 1 : innerWidth < 900 ? 2 : 4, meio = (n - 1) / 2;
@@ -559,12 +569,20 @@ function origem(c) {
 const em = (x, y, s) => `translate(${x}px,${y}px) scale(${s})`;
 const tremor = (f) => move(frente, { translate: ["0 0", `${f}px ${f}px`, `${-f}px ${f / 2}px`, `${f / 2}px ${-f / 2}px`, "0 0"] }, 200);
 
+/* A fita que voa: o botão da estante ou, no 3D, o lugar dela na tela. */
+function peca(id) {
+  const g = window.g3;
+  if (!g) return caixas.get(id);
+  const nada = { finished: Promise.resolve(), cancel() {}, finish() {} };
+  return { getBoundingClientRect: () => g.ret(id), animate: () => nada, focus: () => g.foca(), classList: { add: () => g.some(id, true), remove: () => g.some(id, false) } };
+}
+
 async function abrir(j) {
   if (ocupado || aberto) return;
   soltaCamera();
   ocupado = true; pular = false; aberto = j;
   ritmo = vistas.has(j.id) ? 1.5 : 1; vistas.add(j.id); // já viu essa fita: abre mais rápido
-  const c = caixas.get(j.id), cores = [j.cor, "#ffcf7d", "#3fe0cf", "#f07aa0", "#eef6f3"];
+  const c = peca(j.id), cores = [j.cor, "#ffcf7d", "#3fe0cf", "#f07aa0", "#eef6f3"];
   pinta(frente, j); enche(j);
   cubo.replaceChildren(desenhoFita(j), cria("span", "verso"));
   document.body.style.overflow = "hidden"; $("#galpao").inert = true;
@@ -626,7 +644,7 @@ async function abrir(j) {
 async function fechar() {
   if (ocupado || !aberto) return;
   ocupado = true; pular = false; ritmo = 1;
-  const c = caixas.get(aberto.id), [mx, my] = centro($(".miolo"));
+  const c = peca(aberto.id), [mx, my] = centro($(".miolo"));
   frente.classList.add("abrindo");
   const itens = [...$("#itens").children];
   // Os objetos voltam para dentro da fita
@@ -681,17 +699,31 @@ async function atualiza() {
     if (!r.ok) throw new Error(d.error ?? "Sem conexão.");
     buscaIdeias(); buscaSalas();
     const primeira = !ultimo;
-    if (primeira) rosto($(".bancada img"));
+    if (primeira) cara();
     recebe(d); if (primeira && eu) fala(saudacao(afaz())); ultimo = Date.now();
     $("#estado").textContent = `Dados ao vivo · ${new Date(d.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
   } catch (e) {
     $("#estado").textContent = ultimo ? "Sem conexão · mostrando os últimos dados" : "Não abriu";
     if (ultimo) return;
-    fala(e instanceof TypeError ? "Sem conexão." : e.message); rosto($(".bancada img"), "nervoso"); $("#denovo").hidden = false;
+    fala(e instanceof TypeError ? "Sem conexão." : e.message); cara("nervoso"); $("#denovo").hidden = false;
     $("#resumo").textContent = $("#qfitas").textContent = $("#qideias").textContent = "";
   }
 }
 $("#denovo").onclick = () => { fala("Vou tentar…"); atualiza(); };
+/* ---------- Galpão 3D (galpao3d.js). Sem ele, ou se o aparelho não aguentar, fica a estante simples. ---------- */
+const corpo = document.body.classList;
+function sem3d() { window.g3 = null; corpo.remove("espera3", "g3", "andando"); }
+window.shed = {
+  get jogos() { return jogos; }, get eu() { return eu; }, get salas() { return salas; }, get ideias() { return ideias; }, get ocupado() { return ocupado; }, get aberto() { return aberto; },
+  achar, naOrdem, meuTeste, pendente, alugada, prazo, conta, proxima, DIAS, hora, abrir, fala, SOM, afaz, buscaSalas, sem3d,
+  acesa: (id) => !!caixas.get(id)?.classList.contains("acesa"),
+};
+if ((() => { try { return document.createElement("canvas").getContext("webgl2"); } catch { return null; } })()) {
+  const desiste = () => { if (!window.g3) corpo.remove("espera3"); };
+  corpo.add("espera3"); setTimeout(desiste, 15000);
+  addEventListener("error", (e) => { if (e instanceof ErrorEvent || e.target === $("#m3d")) desiste(); }, true);
+  const m = $("#m3d"); m.type = "module"; m.src = m.dataset.src;
+}
 montaTelao(); atualiza();
 setInterval(() => { if (!document.hidden) atualiza(); }, 12e4);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - ultimo > 12e4) atualiza(); });

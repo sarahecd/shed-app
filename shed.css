@@ -248,3 +248,34 @@ dialog :focus-visible{outline-color:var(--laranja)}#papel :focus-visible{outline
 .cortica{flex-wrap:nowrap;align-items:center}.cortica strong{font-size:15px}.cortica span{font-size:13px;white-space:nowrap}
 .bancada p{font-size:13.5px;line-height:1.3}.bancada img{height:104px}
 .mesa{padding:24px 4px 5px}.mesa strong{font-size:15px}.rotulo{padding-inline:0}.rotulo strong{font-size:10px}}
+
+/* ---------- Galpão 3D: a cena ocupa a tela toda e os botões ficam por cima ---------- */
+#hud3{display:none}
+body.espera3 #galpao>*{visibility:hidden}
+body.espera3::after{content:"Abrindo o galpão…";position:fixed;inset:0;display:grid;place-items:center;font:400 22px/1.2 var(--titulo);color:var(--verde)}
+body.g3{overflow:hidden}
+body.g3 #galpao{position:fixed;inset:0;display:block;max-width:none;min-height:0;margin:0;padding:0;background:none}
+body.g3 #galpao>*{display:none}
+body.g3 #hud3{display:block}
+body.g3 #estado,body.g3 #som,body.g3 #denovo{display:block;z-index:2}
+body.g3 #denovo{display:inline-flex;top:50%}
+#tela3{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline-offset:-5px}
+#tela3:not(:focus-visible){outline:0}
+#volta3{position:absolute;z-index:2;right:calc(14px + env(safe-area-inset-right,0px));top:calc(14px + var(--cima,0px));width:48px;height:48px;padding:0;font-size:22px;line-height:1;font-weight:700;background:var(--creme);color:var(--tinta);border:4px solid var(--tinta);border-radius:8px}
+#volta3:hover{background:var(--verde)}
+#nome3{position:fixed;z-index:3;left:0;top:0;max-width:260px;padding:4px 10px;background:var(--tinta);border-radius:6px;font-size:14px;font-weight:600;pointer-events:none}
+.pe3{position:absolute;z-index:2;left:0;right:0;bottom:calc(14px + var(--baixo,0px));display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 10px;pointer-events:none}
+.pe3>*{pointer-events:auto}
+#fala3{width:max-content;max-width:min(460px,100%);margin:0;padding:8px 14px;background:var(--creme);color:var(--tinta);border:4px solid var(--tinta);border-radius:12px;font-weight:600;text-align:center;pointer-events:none}
+#fala3:empty{display:none}
+#sala3{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;max-width:100%;padding:8px 14px;background:var(--creme);color:var(--tinta);border:4px solid var(--tinta);border-radius:12px;font-weight:600}
+#sala3 p{margin:0}
+#menu3{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#menu3 button{min-height:44px;padding:0 15px;background:var(--m4);border:3px solid var(--tinta);border-radius:8px;box-shadow:inset 0 0 0 2px var(--verde);font-weight:700}
+#menu3 button:hover{background:var(--m2)}#menu3 button[aria-pressed=true]{background:var(--verde);color:var(--tinta)}
+.andando #fala3,.andando #sala3{opacity:0}
+#fala3,#sala3{transition:opacity .2s}
+body.g3 #estado{left:14px;top:calc(12px + var(--cima,0px));bottom:auto;padding:2px 8px;background:#060b12b3;border-radius:5px;font-size:12px}
+body.g3 #som{right:auto;left:14px;top:calc(34px + var(--cima,0px));bottom:auto;padding:0 8px;text-shadow:0 1px 3px #000}
+@media (max-width:560px){.pe3{gap:8px;bottom:calc(10px + var(--baixo,0px))}#menu3{gap:6px}#menu3 button{padding:0 10px;font-size:14px}#fala3{font-size:14px;padding:6px 12px}}
+@media (max-height:520px){.pe3{gap:6px;bottom:6px}#fala3{padding:3px 12px;font-size:13.5px;border-width:3px}}

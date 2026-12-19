@@ -5,10 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shed of Ideas</title>
 <link rel="icon" href="egor.png">
-<link rel="stylesheet" href="shed.css?v=9b7679ff">
+<link rel="stylesheet" href="shed.css?v=2e6887cf">
 </head>
 <body>
 <main id="galpao">
+  <div id="hud3">
+    <canvas id="tela3" tabindex="0" aria-label="Galpão em 3D. Use os botões para andar. Na estante, as setas escolhem a fita e Enter abre."></canvas>
+    <span id="nome3" hidden></span>
+    <button id="volta3" aria-label="Voltar" hidden>✕</button>
+    <div class="pe3">
+      <p id="fala3" aria-live="polite">Abrindo o galpão…</p>
+      <div id="sala3" hidden><p></p><a class="botao" target="_blank" rel="noopener noreferrer" hidden>Entrar</a></div>
+      <nav id="menu3" aria-label="Lugares do galpão" hidden>
+        <button data-ir="estante">Estante</button><button data-ir="reunioes">Reuniões</button><button data-ir="ideias">Ideias</button><button data-ir="bancada">Bancada</button><button data-ir="carteirinha">Carteirinha</button>
+      </nav>
+    </div>
+  </div>
   <header class="telhado"><h1>Shed of Ideas</h1></header>
   <section class="prateleira" aria-label="Prateleira de jogos" id="prateleira"></section>
   <aside class="lado">
@@ -102,7 +114,8 @@
   </form>
 </dialog>
 <canvas id="po" popover="manual" aria-hidden="true"></canvas>
-<script src="discord.js?v=9b7679ff"></script>
-<script src="shed.js?v=9b7679ff"></script>
+<script src="discord.js?v=2e6887cf"></script>
+<script id="m3d" data-src="galpao3d.js?v=2e6887cf"></script>
+<script src="shed.js?v=2e6887cf"></script>
 </body>
 </html>
