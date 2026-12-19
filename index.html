@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shed of Ideas</title>
+<link rel="icon" href="egor.png">
+<link rel="stylesheet" href="shed.css">
+</head>
+<body>
+<main id="galpao">
+  <header class="telhado"><h1>Shed of Ideas</h1></header>
+  <section class="prateleira" aria-label="Prateleira de jogos" id="prateleira"></section>
+  <aside class="lado">
+    <div class="quadros">
+    <button class="telao" id="telao" aria-pressed="false">
+      <small>Telão · próxima reunião</small>
+      <strong id="quando"></strong>
+      <span id="quem"></span>
+    </button>
+    <button class="cortica" id="parede" disabled><strong>Parede de ideias</strong><span id="qideias">Buscando…</span></button>
+    </div>
+    <div class="bancada">
+      <p id="fala" aria-live="polite">Escolhe uma caixa aí.</p>
+      <img src="egor.png" alt="E-Gor, o ajudante do galpão" width="540" height="540">
+      <button class="mesa" id="mesa"><strong>Sua bancada</strong><span id="resumo">Buscando…</span></button>
+    </div>
+  </aside>
+  <p id="estado">Buscando dados…</p>
+  <button class="botao" id="denovo" hidden>Tentar de novo</button>
+  <button id="som"></button>
+</main>
+
+<div id="frente" hidden>
+  <div class="voo" aria-hidden="true"><div class="raios"></div><div class="cena"><div class="cubo">
+    <i class="f fundo"></i><i class="f tras"></i><i class="f esq"></i><i class="f dir"></i>
+    <i class="f cara"><b></b><span></span></i><i class="f tampa"></i>
+  </div></div></div>
+  <section class="dentro" role="dialog" aria-modal="true" aria-labelledby="titulo">
+    <header class="etiqueta">
+      <span class="selo" id="selo" aria-hidden="true"></span>
+      <div><h2 id="titulo"></h2><p id="sub"></p></div>
+      <button id="fechar">Guardar</button>
+    </header>
+    <div class="miolo">
+      <ul class="hud" id="hud"></ul>
+      <div class="itens" id="itens"></div>
+    </div>
+  </section>
+</div>
+<dialog id="oficina" aria-labelledby="dono">
+  <header class="etiqueta"><div><h2 id="dono">Sua bancada</h2><p id="agenda"></p></div><button class="fecha">Voltar</button></header>
+  <div class="tampo">
+    <section><h3 id="htarefas"></h3><ul id="tarefas"></ul><a class="botao" id="alista" target="_blank" rel="noopener noreferrer">Abrir a todolist</a></section>
+    <section><h3 id="htestes"></h3><ul id="testes"></ul></section>
+  </div>
+</dialog>
+
+<dialog id="ideias" aria-labelledby="tideias">
+  <header class="etiqueta"><div><h2 id="tideias">Parede de ideias</h2></div><button class="fecha">Voltar</button></header>
+  <form id="cola">
+    <label class="larga">Sua ideia<textarea name="texto" rows="2" maxlength="400" required minlength="3"></textarea></label>
+    <label>Para qual jogo<select name="jogo"></select></label>
+    <button class="botao">Colar na parede</button>
+    <p id="recado" role="status"></p>
+  </form>
+  <div class="mural" id="mural"></div>
+</dialog>
+
+<dialog id="papel" aria-labelledby="fjogo">
+  <form id="form">
+    <header><h2 id="fjogo"></h2><button type="button" class="fecha">Voltar</button></header>
+    <label>👍 O que funcionou<textarea name="gostei" rows="3" maxlength="5000"></textarea></label>
+    <label>🐞 Bugs e problemas<textarea name="bugs" rows="4" maxlength="5000"></textarea></label>
+    <label>💡 Sugestões<textarea name="ideias" rows="3" maxlength="5000"></textarea></label>
+    <p id="aviso" role="status"></p>
+    <footer><button class="botao" id="envia">Enviar para o ClickUp</button><a id="fcard" target="_blank" rel="noopener noreferrer">Abrir o card (para anexar prints)</a></footer>
+  </form>
+</dialog>
+<canvas id="po" popover="manual" aria-hidden="true"></canvas>
+<script src="discord.js"></script>
+<script src="shed.js"></script>
+</body>
+</html>
