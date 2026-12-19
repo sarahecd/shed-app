@@ -14,10 +14,11 @@
   <aside class="lado">
     <div class="quadros">
     <button class="telao" id="telao" aria-pressed="false">
-      <small>Telão · próxima reunião</small>
+      <small>Próxima reunião</small>
       <strong id="quando"></strong>
       <span id="quem"></span>
     </button>
+    <button class="porta" id="porta"><i aria-hidden="true"></i><span><strong>Reuniões</strong><small id="qsala">Entrar nas salas</small></span></button>
     <button class="cortica" id="parede" disabled><strong>Parede de ideias</strong><span id="qideias">Buscando…</span></button>
     </div>
     <div class="bancada">
@@ -68,6 +69,14 @@
     <section class="carteira"><ul id="carimbos"></ul></section>
     <button class="botao" id="proxima"></button>
     <section class="top"><h3>Mais testados pela equipe</h3><ol id="top"></ol></section>
+  </div>
+</dialog>
+
+<dialog id="reunioes" aria-labelledby="treunioes">
+  <header class="etiqueta"><div><h2 id="treunioes">Reuniões</h2><p id="qreuniao"></p></div><button class="fecha" aria-label="Fechar">✕</button></header>
+  <div class="salas">
+    <section class="sala dc"><h3>Discord</h3><p id="sdiscord" role="status"></p><ul id="dentrosala"></ul><a class="botao" id="edc" target="_blank" rel="noopener noreferrer" hidden>Entrar</a></section>
+    <section class="sala cu"><h3>ClickUp</h3><p id="sclickup"></p><a class="botao" id="ecu" target="_blank" rel="noopener noreferrer" hidden>Entrar</a></section>
   </div>
 </dialog>
 

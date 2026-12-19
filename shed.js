@@ -9,7 +9,7 @@ const sorteia = (l) => l[Math.floor(Math.random() * l.length)];
 function pinta(el, j) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(j.cor.slice(i, i + 2), 16));
   el.style.setProperty("--cor", j.cor);
-  el.style.setProperty("--letra", .299 * r + .587 * g + .114 * b > 130 ? "#1b0f2b" : "#ffffff");
+  el.style.setProperty("--letra", .299 * r + .587 * g + .114 * b > 130 ? "#060b12" : "#ffffff");
 }
 const cria = (tag, cls, texto) => { const e = document.createElement(tag); if (cls) e.className = cls; if (texto) e.textContent = texto; return e; };
 
@@ -60,12 +60,12 @@ function quadro(agora) {
     cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.globalAlpha = p.poeira ? p.v * .6 : Math.min(1, p.v * 2); cx.fillStyle = p.c;
     cx.beginPath();
     if (p.poeira) cx.arc(0, 0, p.t * (2 - p.v), 0, 7); else cx.rect(-p.t / 2, -p.t / 3, p.t, p.t / 1.5);
-    cx.fill(); if (!p.poeira) { cx.lineWidth = 2; cx.strokeStyle = "#1b0f2b"; cx.stroke(); }
+    cx.fill(); if (!p.poeira) { cx.lineWidth = 2; cx.strokeStyle = "#060b12"; cx.stroke(); }
     cx.restore();
   }
   if (po.length) requestAnimationFrame(quadro); else { rodando = false; antes = 0; }
 }
-const POEIRA = ["#d9b48c", "#b98a5d", "#8d6bb5"];
+const POEIRA = ["#9db7b8", "#5f8a8d", "#ffcf7d"];
 
 /* ---------- E-Gor ---------- */
 const fala = (t) => { $("#fala").textContent = t; };
@@ -156,14 +156,14 @@ $("#telao").onclick = () => {
 
 /* ---------- O que tem dentro ---------- */
 const ART = {
-  build: '<rect x="6" y="6" width="40" height="40" rx="5" fill="#9061cc"/><path d="M15 6h20v13H15z" fill="#f9eef3"/><path d="M29 9v7"/><rect x="13" y="27" width="26" height="19" fill="#f5a83c"/>',
+  build: '<rect x="6" y="6" width="40" height="40" rx="5" fill="#0e7d86"/><path d="M15 6h20v13H15z" fill="#eef6f3"/><path d="M29 9v7"/><rect x="13" y="27" width="26" height="19" fill="#ffcf7d"/>',
   journal: '<rect x="9" y="5" width="35" height="42" rx="4" fill="#4fae86"/><path d="M17 5v42M24 16h13M24 24h13"/>',
-  card: '<rect x="8" y="9" width="36" height="38" rx="4" fill="#c98545"/><path d="M14 17h24v24H14z" fill="#f9eef3"/><rect x="18" y="4" width="16" height="9" rx="3" fill="#b9b3c9"/><path d="M19 25h14M19 33h9"/>',
-  testes: '<path d="M20 5h12M22 5v15L9 41q-2 6 5 6h24q7 0 5-6L30 20V5" fill="#f9eef3"/><path d="M15 33h22l6 9q0 5-5 5H14q-6 0-5-5z" fill="#8fd694"/>',
+  card: '<rect x="8" y="9" width="36" height="38" rx="4" fill="#2b7f88"/><path d="M14 17h24v24H14z" fill="#eef6f3"/><rect x="18" y="4" width="16" height="9" rx="3" fill="#a9c4c6"/><path d="M19 25h14M19 33h9"/>',
+  testes: '<path d="M20 5h12M22 5v15L9 41q-2 6 5 6h24q7 0 5-6L30 20V5" fill="#eef6f3"/><path d="M15 33h22l6 9q0 5-5 5H14q-6 0-5-5z" fill="#3fe0cf"/>',
   doc: '<path d="M11 4h21l10 10v34H11z" fill="#fff"/><path d="M32 4v10h10M18 24h17M18 32h17M18 40h10"/>',
-  lista: '<rect x="7" y="5" width="38" height="42" rx="4" fill="#f5a83c"/><path d="M13 17l4 4 6-8M29 18h10M13 33l4 4 6-8M29 34h10"/>',
-  fala: '<path d="M7 8h38v26H25L14 45V34H7z" fill="#8fd694"/><path d="M16 17h20M16 25h13"/>',
-  ficha: '<circle cx="26" cy="26" r="20" fill="#dda6f5"/><path d="M34 17l-5 12-12 6 5-12z" fill="#f9eef3"/>',
+  lista: '<rect x="7" y="5" width="38" height="42" rx="4" fill="#ffcf7d"/><path d="M13 17l4 4 6-8M29 18h10M13 33l4 4 6-8M29 34h10"/>',
+  fala: '<path d="M7 8h38v26H25L14 45V34H7z" fill="#3fe0cf"/><path d="M16 17h20M16 25h13"/>',
+  ficha: '<circle cx="26" cy="26" r="20" fill="#f07aa0"/><path d="M34 17l-5 12-12 6 5-12z" fill="#eef6f3"/>',
 };
 function conteudo(j) {
   const t = j.testes, falta = t.atraso + t.prazo, meu = meuTeste(j.id);
@@ -206,7 +206,7 @@ function enche(j) {
     else if (url) { a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; }
     if (tipo === "build" && url) a.onclick = () => { const m = meuTeste(j.id); if (m && pendente(m) && !alugada(m)) pegou(m); };
     a.style.setProperty("--g", [-1.4, 1, -.6, 1.5, -1, .7, -1.2][i % 7] + "deg");
-    a.innerHTML = `<svg viewBox="0 0 52 52" fill="none" stroke="#1b0f2b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ART[tipo]}</svg>`;
+    a.innerHTML = `<svg viewBox="0 0 52 52" fill="none" stroke="#060b12" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ART[tipo]}</svg>`;
     const d = cria("div"); d.append(cria("strong", "", nome), cria("small", "", nota)); a.append(d);
     return a;
   }));
@@ -254,11 +254,37 @@ function montaBancada() {
     return li;
   }));
 }
-/* Janelas: entram com mola, os papéis caem um a um. */
-function mostra(dlg, pecas = []) {
+/* Close-in: a câmera chega perto do que foi clicado e volta quando a janela fecha. No celular não, porque o rodapé é preso na tela. */
+const largo = matchMedia("(min-width:821px)"), ZOOM = 1.7;
+let perto = null; // { dlg, a }
+function aproxima(dlg, de) {
+  soltaCamera();
+  if (!largo.matches) return;
+  const g = $("#galpao"), r = g.getBoundingClientRect(), [x, y] = centro(de);
+  document.documentElement.style.overflow = "hidden"; // a cena maior não cria barra de rolagem
+  g.style.transformOrigin = `${x - r.x}px ${y - r.y}px`;
+  perto = { dlg, a: g.animate({ transform: ["none", `translate(${(innerWidth / 2 - x) * .5}px,${(innerHeight / 2 - y) * .5}px) scale(${ZOOM})`] }, { duration: 380, easing: "cubic-bezier(.3,0,.2,1)", fill: "forwards" }) };
+}
+function soltaCamera() {
+  if (!perto) return;
+  perto.a.cancel(); perto = null; document.documentElement.style.overflow = "";
+}
+function afasta(dlg) {
+  if (perto?.dlg !== dlg) return;
+  const p = perto;
+  p.a.onfinish = () => { if (perto === p) soltaCamera(); };
+  p.a.updatePlaybackRate(-1.5); p.a.play();
+}
+/* Janelas: crescem de onde a pessoa clicou, os papéis caem um a um. */
+function mostra(dlg, pecas = [], de = null) {
+  const antes = de && centro(de);
+  if (de && !calmo.matches) aproxima(dlg, de);
   dlg.showModal(); porCima(); SOM.pega();
   if (calmo.matches) return;
-  dlg.animate({ transform: ["translateY(60vh) rotate(4deg)", "none"], opacity: [0, 1] }, { duration: 420, easing: MOLA });
+  if (antes) {
+    const [x, y] = centro(dlg);
+    dlg.animate({ transform: [`translate(${antes[0] - x}px,${antes[1] - y}px) scale(.12)`, "none"], opacity: [0, 1, 1] }, { duration: 420, delay: 90, easing: "cubic-bezier(.2,1.15,.4,1)", fill: "backwards" });
+  } else dlg.animate({ transform: ["translateY(60vh) rotate(4deg)", "none"], opacity: [0, 1] }, { duration: 420, easing: MOLA });
   pecas.forEach((e, i) => { SOM.item(Math.min(i, 8)); e.animate({ transform: ["translateY(-50px) scale(1.3) rotate(8deg)", "none"], opacity: [0, 1] }, { duration: 360, delay: 120 + i * 35, easing: MOLA, fill: "backwards" }); });
 }
 for (const d of document.querySelectorAll("dialog")) {
@@ -266,9 +292,9 @@ for (const d of document.querySelectorAll("dialog")) {
   let dentroDela = false; // selecionar texto e soltar fora não fecha
   d.addEventListener("pointerdown", (e) => { dentroDela = e.target !== d; });
   d.addEventListener("click", (e) => { if (e.target === d && !dentroDela) d.close(); });
-  d.addEventListener("close", () => { SOM.baque(); if (novos) { const n = novos; novos = null; recebe(n); } });
+  d.addEventListener("close", () => { SOM.baque(); afasta(d); if (novos) { const n = novos; novos = null; recebe(n); } });
 }
-$("#mesa").onclick = () => { if (ocupado || aberto) return; egor("Mãos à obra!"); mostra($("#oficina"), [...document.querySelectorAll("#tarefas li,#testes li")]); };
+$("#mesa").onclick = () => { if (ocupado || aberto) return; egor("Mãos à obra!"); mostra($("#oficina"), [...document.querySelectorAll("#tarefas li,#testes li")], $("#mesa")); };
 
 /* ---------- Feedback ---------- */
 let testando = null, enviando = false;
@@ -355,7 +381,7 @@ function pegou(t) {
   memoria.guarda(aluguel(t), Date.now());
   const j = achar(t.jogo);
   montaTeste(j); montaPrateleira();
-  carimba($("#calugada"), [j.cor, "#f5a83c", "#f9eef3"]);
+  carimba($("#calugada"), [j.cor, "#ffcf7d", "#eef6f3"]);
 }
 async function devolvida(t) {
   $("#papel").close(); if ($("#oficina").open) $("#oficina").close();
@@ -368,13 +394,45 @@ async function devolvida(t) {
   const selo = $(`#carimbos [data-id="${t.id}"]`);
   selo?.scrollIntoView({ block: "nearest" });
   await Promise.all($("#carteirinha").getAnimations().map((a) => a.finished.catch(() => {}))); // o carimbo cai depois que a janela pousa
-  if (selo?.isConnected && $("#carteirinha").open) { carimba(selo, ["#f5a83c", "#8fd694", "#dda6f5", "#fff3b8"], prox ? 40 : 110); SOM.abre(); }
+  if (selo?.isConnected && $("#carteirinha").open) { carimba(selo, ["#ffcf7d", "#3fe0cf", "#f07aa0", "#fff3b8"], prox ? 40 : 110); SOM.abre(); }
 }
 $("#balcao").onclick = () => {
   if (ocupado || aberto || !eu) return;
   const l = montaCarteira();
-  mostra($("#carteirinha"), [...document.querySelectorAll("#carimbos li")]); atende(saudacao(l), l.length ? "placa" : "coral");
+  mostra($("#carteirinha"), [...document.querySelectorAll("#carimbos li")], $("#balcao")); atende(saudacao(l), l.length ? "placa" : "coral");
 };
+
+/* ---------- Reuniões: as duas salas ---------- */
+let salas = null, pediuSalas = 0;
+function montaSalas(erro = false) {
+  const q = salas?.discord.quem, r = proxima();
+  $("#qreuniao").textContent = r ? `Próxima: ${DIAS[r.dia].toLowerCase()}, ${hora(r)} · ${r.quem.length ? `Apresentam: ${r.quem.join(", ")}` : "Participação geral"}` : "Nenhuma marcada";
+  $("#qsala").textContent = q?.length ? `${conta(q.length, "pessoa", "pessoas")} na sala` : "Entrar nas salas";
+  $("#porta").classList.toggle("cheia", !!q?.length);
+  $("#sdiscord").textContent = q?.length ? `${conta(q.length, "pessoa", "pessoas")} da equipe agora` : q ? "Ninguém da equipe agora" : salas || erro ? "Não consegui ver quem está" : "Vendo quem está…";
+  $("#sclickup").textContent = salas?.clickup.url ? "O ClickUp não mostra quem está" : salas ? "Falta o link da sala" : erro ? "Sem conexão" : "Buscando…";
+  for (const [a, s] of [["#edc", salas?.discord], ["#ecu", salas?.clickup]]) { $(a).hidden = !s?.url; if (s?.url) $(a).href = s.url; }
+  $("#edc").textContent = salas ? `Ir para ${salas.discord.nome}` : "";
+  $("#dentrosala").replaceChildren(...(q ?? []).map((p) => {
+    const li = cria("li"), f = cria("span", "", p.nome[0]);
+    if (p.foto) { const i = new Image(); i.alt = ""; i.onload = () => f.replaceChildren(i); i.src = p.foto; } // sem foto, fica a inicial
+    li.append(f, p.nome);
+    return li;
+  }));
+}
+async function buscaSalas() {
+  const n = ++pediuSalas;
+  const d = await chama("salas").then((r) => r.ok ? r.json() : null).catch(() => null);
+  if (n !== pediuSalas) return;
+  if (d?.discord) salas = d; else if (salas) salas.discord.quem = null; // não mostra gente de antes como se fosse agora
+  montaSalas(!d);
+}
+$("#porta").onclick = () => {
+  if (ocupado || aberto) return;
+  montaSalas(); mostra($("#reunioes"), [...document.querySelectorAll(".sala")], $("#porta"));
+  egor(salas?.discord.quem?.length ? "Tem gente na sala!" : "Qual sala vai ser?"); buscaSalas();
+};
+setInterval(() => { if (!document.hidden && $("#reunioes").open) buscaSalas(); }, 2e4);
 
 /* ---------- Parede de ideias ---------- */
 let ideias = null, pedido = 0, escrevendo = 0;
@@ -397,7 +455,7 @@ function recado(t, ruim = false, acao) {
 function bilhete(i, maior) {
   const j = achar(i.jogo), e = cria("article", "ideia"), pe = cria("footer"), n = [...i.id].reduce((s, c) => s * 31 + c.charCodeAt(0) >>> 0, 7);
   e.dataset.id = i.id;
-  e.style.setProperty("--cor", j?.cor ?? "#f5a83c");
+  e.style.setProperty("--cor", j?.cor ?? "#ffcf7d");
   e.style.setProperty("--g", [-1.5, 1.1, -.6, 1.6, .5, -1][n % 6] + "deg");
   e.style.setProperty("--t", 1 + .4 * i.votos / Math.max(3, maior)); // mais votos, bilhete maior
   e.append(cria("p", "", i.texto), cria("small", "", `${j ? `${j.emoji} ${j.nome}` : "Geral"} · ${i.fixa ? "da todolist" : i.autor}`), pe);
@@ -445,7 +503,7 @@ async function vota(id) {
   if (i.votei) {
     SOM.abre();
     const [x, y] = centro($(`.ideia[data-id="${id}"] .voto`));
-    solta(x, y, 16, [achar(i.jogo)?.cor ?? "#f5a83c", "#8fd694", "#f9eef3"], { forca: 6, sobe: 8, peso: .3, tam: 9 });
+    solta(x, y, 16, [achar(i.jogo)?.cor ?? "#ffcf7d", "#3fe0cf", "#eef6f3"], { forca: 6, sobe: 8, peso: .3, tam: 9 });
   } else SOM.item(0);
   try { await pede({ acao: "votar", id, voto: i.votei }); } catch (e) { troca(); recado(`O voto não entrou. ${e.message}`, true); }
 }
@@ -472,7 +530,7 @@ $("#parede").onclick = () => {
   if (ocupado || aberto || !ideias) return;
   const s = $("#cola").jogo, antes = s.value;
   s.replaceChildren(new Option("Geral", ""), ...jogos.map((j) => new Option(`${j.emoji} ${j.nome}`, j.id))); s.value = antes;
-  recado(""); montaParede(); mostra($("#ideias"), [...document.querySelectorAll(".ideia")]);
+  recado(""); montaParede(); mostra($("#ideias"), [...document.querySelectorAll(".ideia")], $("#parede"));
   const m = $("#mural"); m.scrollTop = innerWidth < 560 ? 0 : (m.scrollHeight - m.clientHeight) / 2;
   buscaIdeias();
 };
@@ -503,9 +561,10 @@ const tremor = (f) => move(frente, { translate: ["0 0", `${f}px ${f}px`, `${-f}p
 
 async function abrir(j) {
   if (ocupado || aberto) return;
+  soltaCamera();
   ocupado = true; pular = false; aberto = j;
   ritmo = vistas.has(j.id) ? 1.5 : 1; vistas.add(j.id); // já viu essa fita: abre mais rápido
-  const c = caixas.get(j.id), cores = [j.cor, "#f5a83c", "#8fd694", "#dda6f5", "#f9eef3"];
+  const c = caixas.get(j.id), cores = [j.cor, "#ffcf7d", "#3fe0cf", "#f07aa0", "#eef6f3"];
   pinta(frente, j); enche(j);
   cubo.replaceChildren(desenhoFita(j), cria("span", "verso"));
   document.body.style.overflow = "hidden"; $("#galpao").inert = true;
@@ -613,14 +672,14 @@ let novos = null, ultimo = 0;
 function recebe(d) {
   if (aberto || $("dialog[open]")) { novos = d; return; } // não mexe no que a pessoa está olhando
   ({ jogos, reunioes, links, eu } = d);
-  montaPrateleira(); montaTelao(); montaBancada();
+  montaPrateleira(); montaTelao(); montaBancada(); montaSalas();
 }
 async function atualiza() {
   $("#denovo").hidden = true;
   try {
     const r = await chama("dados"), d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error ?? "Sem conexão.");
-    buscaIdeias();
+    buscaIdeias(); buscaSalas();
     const primeira = !ultimo;
     if (primeira) rosto($(".bancada img"));
     recebe(d); if (primeira && eu) fala(saudacao(afaz())); ultimo = Date.now();
