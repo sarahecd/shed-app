@@ -30,7 +30,8 @@ const SOM = {
   abre: () => [392, 523, 659, 784].forEach((f, i) => nota(f, f * 1.01, .38, .08, "triangle", i * .045)),
   item: (i) => nota(420 + i * 70, 640 + i * 90, .09, .06, "sine", .06 + i * .055),
   passa: () => nota(300, 360, .04, .025, "sine"),
-  passo: () => nota(105, 55, .09, .07, "sine"),
+  voa: () => nota(170, 620, .16, .05, "sine"),
+  chega: () => nota(260, 110, .1, .07, "sine"),
 };
 const botaoSom = () => { $("#som").textContent = som ? "Som ligado" : "Som desligado"; $("#som").setAttribute("aria-pressed", som); };
 $("#som").onclick = () => { som = !som; memoria.guarda("som", som ? "sim" : "nao"); botaoSom(); SOM.item(2); };
@@ -69,7 +70,11 @@ function quadro(agora) {
 const POEIRA = ["#9db7b8", "#5f8a8d", "#ffcf7d"];
 
 /* ---------- E-Gor ---------- */
-const fala = (t) => { $("#fala").textContent = $("#fala3").textContent = t; };
+let calaBoca = 0;
+const fala = (t) => { // no galpão 3D o balão some sozinho, para não tampar nem distrair
+  $("#fala").textContent = $("#fala3").textContent = t; $("#fala3").classList.remove("some");
+  clearTimeout(calaBoca); calaBoca = setTimeout(() => { if (window.g3 && g3.lugar !== "fora" && $("#denovo").hidden) $("#fala3").classList.add("some"); }, 3500);
+};
 /* Expressões: troca a imagem e, no galpão, volta ao normal depois de um tempo. */
 const POSES = ["placa", "nervoso", "espia", "coral", "amei"];
 const rosto = (img, p) => { img.src = p ? `egor/${p}.png` : "egor.png"; };
@@ -291,9 +296,9 @@ function mostra(dlg, pecas = [], de = null) {
   if (antes) {
     const [x, y] = centro(dlg);
     dlg.animate({ transform: [`translate(${antes[0] - x}px,${antes[1] - y}px) scale(.12)`, "none"], opacity: [0, 1, 1] }, { duration: 420, delay: 90, easing: "cubic-bezier(.2,1.15,.4,1)", fill: "backwards" });
-  } else if (window.g3) dlg.animate({ transform: ["scale(.6)", "none"], opacity: [0, 1] }, { duration: 320, easing: MOLA });
+  } else if (window.g3) dlg.animate({ transform: ["scale(.82)", "none"], opacity: [0, 1] }, { duration: 200, easing: MOLA });
   else dlg.animate({ transform: ["translateY(60vh) rotate(4deg)", "none"], opacity: [0, 1] }, { duration: 420, easing: MOLA });
-  pecas.forEach((e, i) => { SOM.item(Math.min(i, 8)); e.animate({ transform: ["translateY(-50px) scale(1.3) rotate(8deg)", "none"], opacity: [0, 1] }, { duration: 360, delay: 120 + i * 35, easing: MOLA, fill: "backwards" }); });
+  pecas.forEach((e, i) => { SOM.item(Math.min(i, 8)); e.animate({ transform: ["translateY(-50px) scale(1.3) rotate(8deg)", "none"], opacity: [0, 1] }, { duration: 240, delay: 30 + Math.min(i, 10) * 18, easing: MOLA, fill: "backwards" }); });
 }
 for (const d of document.querySelectorAll("dialog")) {
   $(".fecha", d).onclick = () => d.close();
@@ -581,7 +586,7 @@ async function abrir(j) {
   if (ocupado || aberto) return;
   soltaCamera();
   ocupado = true; pular = false; aberto = j;
-  ritmo = vistas.has(j.id) ? 1.5 : 1; vistas.add(j.id); // já viu essa fita: abre mais rápido
+  ritmo = vistas.has(j.id) ? 1.3 : 1; vistas.add(j.id); // já viu essa fita: abre mais rápido
   const c = peca(j.id), cores = [j.cor, "#ffcf7d", "#3fe0cf", "#f07aa0", "#eef6f3"];
   pinta(frente, j); enche(j);
   cubo.replaceChildren(desenhoFita(j), cria("span", "verso"));
@@ -590,7 +595,7 @@ async function abrir(j) {
 
   // 1. Encolhe na prateleira antes de saltar
   const pe = c.getBoundingClientRect();
-  await move(c, { transform: ["none", "scale(1.1,.8)", "scale(.94,1.1) translateY(-6px)"] }, 170);
+  await move(c, { transform: ["none", "scale(1.1,.8)", "scale(.94,1.1) translateY(-6px)"] }, 70);
   frente.classList.add("abrindo"); frente.hidden = false; dentro.style.visibility = "hidden"; $(".miolo").scrollTop = 0;
   limpa();
   const o = origem(c);
@@ -603,36 +608,28 @@ async function abrir(j) {
       { transform: em(o.x, o.y, o.s), easing: "cubic-bezier(.2,.7,.4,1)" },
       { transform: em(o.x * .3, o.y * .3 - 90, 1.12), offset: .62, easing: "cubic-bezier(.6,0,.9,.6)" },
       { transform: em(0, 0, 1) },
-    ], 520, "linear"),
-    move(cubo, [{ transform: gira(0, 0) }, { transform: gira(-14, 200, o.x < 0 ? 12 : -12), offset: .55 }, { transform: gira(0, 360) }], 520),
+    ], 300, "linear"),
+    move(cubo, [{ transform: gira(0, 0) }, { transform: gira(-14, 200, o.x < 0 ? 12 : -12), offset: .55 }, { transform: gira(0, 360) }], 300),
   ]);
-  toca("baque"); tremor(9);
-  if (!pular) { const [x, , r] = centro(cena); solta(x, r.bottom, 26, POEIRA, { poeira: true, forca: 10, sobe: 1.5, peso: .03, tam: 13, largo: r.width }); }
-  await move(cena, { transform: ["scale(1.16,.78)", "scale(.94,1.09)", "scale(1.03,.97)", "none"] }, 300);
-
-  // 3. Alguma coisa quer sair
-  toca("treme");
-  await move(cena, { transform: ["none", "rotate(-4deg)", "rotate(4deg)", "rotate(-5deg) scale(1.02)", "rotate(5deg) scale(1.04)", "scale(1.1,.88)"] }, 300, "linear");
-
-  // 4. Dá o play
-  toca("abre"); tremor(5);
-  if (!pular) { const [x, y, r] = centro(cena); solta(x, y - r.height * .4, 46, cores, { forca: 10, sobe: 13, peso: .36, tam: 13, largo: r.width * .5 }); }
+  // 3. Bate, estoura e já abre
+  toca("baque"); toca("abre"); tremor(8);
+  if (!pular) { const [x, y, r] = centro(cena); solta(x, y - r.height * .2, 34, cores, { forca: 10, sobe: 10, peso: .4, tam: 12, largo: r.width * .5 }); }
   await Promise.all([
-    move(cena, { transform: ["scale(1.1,.88)", "scale(.92,1.14) translateY(-14px)", "scale(1.03,.97)", "none"] }, 340),
-    move(raios, { transform: ["scale(0) rotate(0deg)", "scale(1) rotate(40deg)"], opacity: [0, 1] }, 340),
+    move(cena, { transform: ["scale(1.18,.76)", "scale(.94,1.1)", "none"] }, 130),
+    move(raios, { transform: ["scale(0) rotate(0deg)", "scale(1) rotate(40deg)"], opacity: [0, 1] }, 130),
   ]);
 
-  // 5. Mergulha e os objetos pulam para fora
+  // 4. Mergulha e os objetos pulam para fora
   dentro.style.visibility = "visible";
   const [mx, my] = centro($(".miolo")), itens = [...$("#itens").children];
   await Promise.all([
-    move(cubo, { transform: [gira(0, 0), gira(-24, 0)] }, 300, "ease-in"),
-    move(voo, { transform: ["none", "scale(2.6)"], opacity: [1, 1, 0] }, 300, "ease-in"),
-    move(dentro, { transform: ["scale(.4)", "none"] }, 460, MOLA, 120),
-    move(dentro, { opacity: [0, 1] }, 140, "linear", 120),
+    move(cubo, { transform: [gira(0, 0), gira(-24, 0)] }, 170, "ease-in"),
+    move(voo, { transform: ["none", "scale(2.6)"], opacity: [1, 1, 0] }, 170, "ease-in"),
+    move(dentro, { transform: ["scale(.4)", "none"] }, 240, MOLA, 40),
+    move(dentro, { opacity: [0, 1] }, 80, "linear", 40),
     ...itens.map((e, i) => {
       const [x, y] = centro(e); toca("item", i);
-      return move(e, { transform: [`translate(${mx - x}px,${my - y}px) scale(0) rotate(${i % 2 ? 50 : -50}deg)`, "none"] }, 480, MOLA, 190 + i * 50);
+      return move(e, { transform: [`translate(${mx - x}px,${my - y}px) scale(0) rotate(${i % 2 ? 50 : -50}deg)`, "none"] }, 230, MOLA, 70 + i * 22);
     }),
   ]);
   for (const e of [dentro, ...itens]) e.getAnimations().forEach((a) => a.cancel()); // já estão no lugar
@@ -648,18 +645,17 @@ async function fechar() {
   frente.classList.add("abrindo");
   const itens = [...$("#itens").children];
   // Os objetos voltam para dentro da fita
-  await Promise.all(itens.map((e, i) => { const [x, y] = centro(e); return move(e, { transform: ["none", `translate(${mx - x}px,${my - y}px) scale(0)`] }, 170, "ease-in", i * 14); }));
+  await Promise.all(itens.map((e, i) => { const [x, y] = centro(e); return move(e, { transform: ["none", `translate(${mx - x}px,${my - y}px) scale(0)`] }, 80, "ease-in", i * 6); }));
   voo.getAnimations().forEach((a) => a.cancel()); raios.getAnimations().forEach((a) => a.cancel());
   await Promise.all([
-    move(dentro, { transform: ["none", "scale(.35)"], opacity: [1, 0] }, 170, "ease-in"),
-    move(cubo, { transform: [gira(-24, 0), gira(0, 0)] }, 200),
+    move(dentro, { transform: ["none", "scale(.35)"], opacity: [1, 0] }, 90, "ease-in"),
+    move(cubo, { transform: [gira(-24, 0), gira(0, 0)] }, 90),
   ]);
   toca("baque"); tremor(4);
-  await move(cena, { transform: ["scale(1.1,.86)", "scale(.97,1.05)", "none"] }, 150);
   const o = origem(c); toca("pega");
   await Promise.all([
-    move(cubo, { transform: [gira(0, 0), gira(0, -360)] }, 340),
-    move(voo, [{ transform: em(0, 0, 1), easing: "ease-out" }, { transform: em(o.x * .55, o.y * .55 - 70, (1 + o.s) / 2), offset: .5, easing: "ease-in" }, { transform: em(o.x, o.y, o.s) }], 340, "linear"),
+    move(cubo, { transform: [gira(0, 0), gira(0, -360)] }, 230),
+    move(voo, [{ transform: em(0, 0, 1), easing: "ease-out" }, { transform: em(o.x * .55, o.y * .55 - 70, (1 + o.s) / 2), offset: .5, easing: "ease-in" }, { transform: em(o.x, o.y, o.s) }], 230, "linear"),
   ]);
   frente.hidden = true; frente.classList.remove("abrindo"); limpa();
   c.classList.remove("fora"); $("#galpao").inert = false; document.body.style.overflow = "";

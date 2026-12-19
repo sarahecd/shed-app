@@ -273,8 +273,16 @@ body.g3 #denovo{display:inline-flex;top:50%}
 #menu3{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 #menu3 button{min-height:44px;padding:0 15px;background:var(--m4);border:3px solid var(--tinta);border-radius:8px;box-shadow:inset 0 0 0 2px var(--verde);font-weight:700}
 #menu3 button:hover{background:var(--m2)}#menu3 button[aria-pressed=true]{background:var(--verde);color:var(--tinta)}
-.andando #fala3,.andando #sala3{opacity:0}
-#fala3,#sala3{transition:opacity .2s}
+.andando #fala3,.andando #sala3,#fala3.some{opacity:0}
+#menu3 button,#agora3,#volta3{transition:scale .12s ease-out}#menu3 button:active,#agora3:active,#volta3:active{scale:.92}
+#menu3 button[aria-pressed=true]{animation:cheguei .26s ease-out}
+@keyframes cheguei{40%{scale:1.1}}
+#menu3 kbd{display:inline-block;min-width:20px;margin-right:7px;padding:1px 4px;background:var(--tinta);color:var(--verde);border-radius:4px;font:700 12px/1.4 inherit;text-align:center}
+#agora3{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:2px 12px;max-width:100%;min-height:54px;padding:10px 20px;background:#ffcf7d;color:var(--tinta);border:4px solid var(--tinta);border-radius:10px;box-shadow:0 5px 0 var(--tinta);font-size:18px;align-content:center}
+#agora3[hidden]{display:none}#agora3:hover{background:#ffe0a8}#agora3 small{font-size:14px;font-weight:600}
+#vento3{position:absolute;z-index:1;inset:-20%;opacity:0;pointer-events:none;background:repeating-conic-gradient(#eef6f3 0 .5deg,#0000 .8deg 5deg,#eef6f3 5.2deg 5.4deg,#0000 5.8deg 13deg);mask:radial-gradient(closest-side,#0000 62%,#000);-webkit-mask:radial-gradient(closest-side,#0000 62%,#000)}
+@media (pointer:coarse),(max-width:760px){#menu3 kbd{display:none}}
+#fala3,#sala3{transition:opacity .12s}
 body.g3 #estado{left:14px;top:calc(12px + var(--cima,0px));bottom:auto;padding:2px 8px;background:#060b12b3;border-radius:5px;font-size:12px}
 body.g3 #som{right:auto;left:14px;top:calc(34px + var(--cima,0px));bottom:auto;padding:0 8px;text-shadow:0 1px 3px #000}
 @media (max-width:560px){.pe3{gap:8px;bottom:calc(10px + var(--baixo,0px))}#menu3{gap:6px}#menu3 button{padding:0 10px;font-size:14px}#fala3{font-size:14px;padding:6px 12px}}
