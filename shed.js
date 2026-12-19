@@ -380,7 +380,7 @@ function montaCarteira() {
 }
 function saudacao(l) {
   const tarde = l.filter((t) => t.situacao === "late").length, com = l.find(alugada);
-  return com ? `E aí, zerou ${com.nome}?` : tarde > 2 ? `${tarde} atrasadas! A multa é um feedback.` : tarde ? "Tem fita atrasada aí, hein." : l.length ? "Qual vai levar hoje?" : "Conta limpa! Nada para devolver.";
+  return com ? `E aí, zerou ${com.nome}?` : tarde > 2 ? `${tarde} testes atrasados. Um de cada vez!` : tarde ? "Tem fita atrasada aí, hein." : l.length ? "Qual vai levar hoje?" : "Conta limpa! Nada para devolver.";
 }
 function carimba(el, cores, n = 26) {
   SOM.baque();
@@ -450,6 +450,7 @@ setInterval(() => { if (!document.hidden && ($("#reunioes").open || ["reunioes",
 
 /* ---------- Parede de ideias ---------- */
 let ideias = null, pedido = 0, escrevendo = 0;
+const porNota = (a, b) => b.media - a.media || b.notas - a.notas;
 const abertas = new Set(); // ideias longas com o texto inteiro à mostra
 async function pede(corpo) {
   const n = ++pedido;
@@ -466,28 +467,29 @@ function recado(t, ruim = false, acao) {
   $("#recado").replaceChildren(t); $("#recado").classList.toggle("ruim", ruim);
   if (acao) { const b = cria("button", "", acao[0]); b.type = "button"; b.onclick = acao[1]; $("#recado").append(" ", b); }
 }
-function bilhete(i, maior) {
-  const j = achar(i.jogo), e = cria("article", "ideia"), pe = cria("footer"), n = [...i.id].reduce((s, c) => s * 31 + c.charCodeAt(0) >>> 0, 7);
+function bilhete(i) {
+  const e = cria("article", "ideia"), pe = cria("footer"), n = [...i.id].reduce((s, c) => s * 31 + c.charCodeAt(0) >>> 0, 7);
   e.dataset.id = i.id;
-  e.style.setProperty("--cor", j?.cor ?? "#ffcf7d");
+  e.style.setProperty("--cor", ["#ffcf7d", "#f07aa0", "#3fe0cf", "#9ba1ff"][n % 4]);
   e.style.setProperty("--g", [-1.5, 1.1, -.6, 1.6, .5, -1][n % 6] + "deg");
-  e.style.setProperty("--t", 1 + .4 * i.votos / Math.max(3, maior)); // mais votos, bilhete maior
-  e.append(cria("p", "", i.texto), cria("small", "", `${j ? `${j.emoji} ${j.nome}` : "Geral"} · ${i.fixa ? "da todolist" : i.autor}`), pe);
+  e.style.setProperty("--t", 1 + .06 * i.media); // nota maior, bilhete maior
+  e.append(cria("p", "", i.texto), cria("small", "", `por ${i.autor}`), pe);
   if (i.texto.length > 130) {
     e.classList.toggle("curta", !abertas.has(i.id));
     const b = cria("button", "", abertas.has(i.id) ? "Ler menos" : "Ler tudo"); b.dataset.f = "ler";
     b.onclick = () => { if (!abertas.delete(i.id)) abertas.add(i.id); e.classList.toggle("curta", !abertas.has(i.id)); b.textContent = abertas.has(i.id) ? "Ler menos" : "Ler tudo"; };
     pe.prepend(b);
   }
-  if (!i.fixa) {
-    const v = cria("button", "voto", `👍 ${i.votos}`); v.dataset.f = "voto";
-    v.setAttribute("aria-pressed", i.votei); v.setAttribute("aria-label", `Votar nesta ideia. ${conta(i.votos, "voto", "votos")}`);
-    v.onclick = () => vota(i.id); pe.prepend(v);
-    if (i.minha) { const t = cria("button", "", "Tirar"); t.dataset.f = "tirar"; t.onclick = () => tira(i); pe.append(t); }
+  const notas = cria("div", "notas"); notas.setAttribute("role", "group"); notas.setAttribute("aria-label", "Sua nota");
+  for (let n = 1; n <= 5; n++) {
+    const b = cria("button", n <= i.nota ? "minha" : "", "★"); b.dataset.f = `nota${n}`;
+    b.setAttribute("aria-label", `Nota ${n}`); b.setAttribute("aria-pressed", n === i.nota); b.onclick = () => avalia(i.id, n); notas.append(b);
   }
+  pe.before(notas, cria("small", "media", i.notas ? `Média ${i.media.toFixed(1).replace(".", ",")} · ${conta(i.notas, "nota", "notas")}` : "Sem notas ainda"));
+  if (i.minha) { const t = cria("button", "", "Tirar"); t.dataset.f = "tirar"; t.onclick = () => tira(i); pe.append(t); }
   return e;
 }
-/* As mais votadas ficam no meio: as colunas enchem do centro para fora, cada uma crescendo para baixo e para cima. */
+/* As de maior nota ficam no meio: as colunas enchem do centro para fora, cada uma crescendo para baixo e para cima. */
 function montaParede() {
   $("#parede").disabled = !ideias;
   if (!ideias) return;
@@ -497,12 +499,12 @@ function montaParede() {
   const foco = document.activeElement?.closest(".ideia") && [document.activeElement.closest(".ideia").dataset.id, document.activeElement.dataset.f];
   const n = innerWidth < 560 ? 1 : innerWidth < 900 ? 2 : 4, meio = (n - 1) / 2;
   const ordem = [...Array(n).keys()].sort((a, b) => Math.abs(a - meio) - Math.abs(b - meio));
-  const cols = ordem.map(() => []), maior = Math.max(0, ...ideias.map((i) => i.votos));
-  [...ideias].sort((a, b) => b.votos - a.votos || !!a.fixa - !!b.fixa).forEach((i, k) => {
+  const cols = ordem.map(() => []);
+  [...ideias].sort(porNota).forEach((i, k) => {
     const c = cols[ordem[k % n]], volta = Math.floor(k / n);
-    if (n > 1 && volta && volta % 2 === 0) c.unshift(bilhete(i, maior)); else c.push(bilhete(i, maior));
+    if (n > 1 && volta && volta % 2 === 0) c.unshift(bilhete(i)); else c.push(bilhete(i));
   });
-  $("#mural").replaceChildren(...(ideias.length ? cols.map((c) => { const d = cria("div"); d.append(...c); return d; }) : [cria("p", "", "Parede vazia. Cole a primeira ideia aí em cima.")]));
+  $("#mural").replaceChildren(...(ideias.length ? cols.map((c) => { const d = cria("div"); d.append(...c); return d; }) : [cria("p", "", "Parede vazia. Qual jogo você queria fazer?")]));
   if (foco) $(`.ideia[data-id="${foco[0]}"] [data-f="${foco[1]}"]`)?.focus({ preventScroll: true });
   if (!$("#ideias").open || calmo.matches) return;
   for (const e of document.querySelectorAll(".ideia")) { // cada bilhete desliza do lugar antigo para o novo
@@ -511,16 +513,13 @@ function montaParede() {
     else if (Math.hypot(a.x - b.x, a.y - b.y) > 1) e.animate({ transform: [`translate(${a.x - b.x}px,${a.y - b.y}px)`, "none"] }, { duration: 420, easing: MOLA });
   }
 }
-async function vota(id) {
-  const troca = () => { const i = ideias.find((x) => x.id === id); if (!i) return null; i.votei = !i.votei; i.votos += i.votei ? 1 : -1; montaParede(); return i; };
-  const i = troca(); if (!i) return; // muda na hora e confirma depois
-  recado("");
-  if (i.votei) {
-    SOM.abre();
-    const [x, y] = centro($(`.ideia[data-id="${id}"] .voto`));
-    solta(x, y, 16, [achar(i.jogo)?.cor ?? "#ffcf7d", "#3fe0cf", "#eef6f3"], { forca: 6, sobe: 8, peso: .3, tam: 9 });
-  } else SOM.item(0);
-  try { await pede({ acao: "votar", id, voto: i.votei }); } catch (e) { troca(); recado(`O voto não entrou. ${e.message}`, true); }
+async function avalia(id, n) {
+  const i = ideias.find((x) => x.id === id); if (!i) return;
+  const antes = { nota: i.nota, notas: i.notas, media: i.media }, nota = n === i.nota ? 0 : n; // clicar na mesma estrela tira a nota
+  const soma = i.media * i.notas - i.nota + nota; i.notas += (nota ? 1 : 0) - (i.nota ? 1 : 0); i.media = i.notas ? soma / i.notas : 0; i.nota = nota;
+  montaParede(); recado(""); // muda na hora e confirma depois
+  if (nota) { SOM.abre(); const [x, y] = centro($(`.ideia[data-id="${id}"] [data-f="nota${n}"]`)); solta(x, y, 4 + n * 4, ["#ffb62e", "#3fe0cf", "#eef6f3"], { forca: 6, sobe: 8, peso: .3, tam: 9 }); } else SOM.item(0);
+  try { await pede({ acao: "nota", id, nota }); } catch (e) { const j = ideias.find((x) => x.id === id); if (j) Object.assign(j, antes); montaParede(); recado(`A nota não entrou. ${e.message}`, true); }
 }
 async function tira(i) {
   try {
@@ -534,7 +533,7 @@ $("#cola").onsubmit = async (e) => {
   if (b.disabled) return;
   b.disabled = true; b.textContent = "Colando…"; recado("");
   try {
-    await pede({ acao: "colar", texto: f.texto.value, jogo: f.jogo.value || null });
+    await pede({ acao: "colar", texto: f.texto.value });
     f.texto.value = ""; SOM.baque(); recado("Colada!"); egor(sorteia(["Essa eu queria jogar!", "Boa! Já imagino.", "Anotado na parede."]), true, "amei");
     const nova = ideias.find((i) => i.minha), el = nova && $(`.ideia[data-id="${nova.id}"]`);
     if (el) { el.scrollIntoView({ block: "nearest" }); const [x, y] = centro(el); solta(x, y, 18, POEIRA, { poeira: true, forca: 7, sobe: 1, peso: .02, largo: 160 }); }
@@ -543,8 +542,6 @@ $("#cola").onsubmit = async (e) => {
 };
 $("#parede").onclick = () => {
   if (ocupado || aberto || !ideias) return;
-  const s = $("#cola").jogo, antes = s.value;
-  s.replaceChildren(new Option("Geral", ""), ...jogos.map((j) => new Option(`${j.emoji} ${j.nome}`, j.id))); s.value = antes;
   recado(""); montaParede(); mostra($("#ideias"), [...document.querySelectorAll(".ideia")], $("#parede"));
   const m = $("#mural"); m.scrollTop = innerWidth < 560 ? 0 : (m.scrollHeight - m.clientHeight) / 2;
   buscaIdeias();

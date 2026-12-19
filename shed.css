@@ -99,8 +99,8 @@ h3{margin:0 0 14px;font:400 19px/1.2 var(--titulo)}
 .ideia small{display:block;font-size:13px}
 .ideia footer{display:flex;flex-wrap:wrap;gap:0 10px;align-items:center;margin-top:4px}
 .ideia footer button{min-height:44px;padding:0 4px;background:none;border:0;font-size:14px;font-weight:700;text-decoration:underline}
-.ideia footer .voto{padding:0 12px;min-height:40px;margin:4px 0;background:#fff;border:3px solid var(--tinta);border-radius:20px;text-decoration:none}
-.ideia footer .voto:hover{background:#d3f7f2}.ideia footer .voto[aria-pressed=true]{background:var(--verde)}
+.notas{display:flex;margin:4px 0 0 -6px}.notas button{width:44px;max-width:20%;min-height:44px;padding:0;background:none;border:0;color:#fff;font-size:30px;line-height:1;-webkit-text-stroke:5px var(--tinta);paint-order:stroke fill;transition:scale .12s}
+.notas .minha{color:#ffb62e}.notas button:hover{scale:1.2}.notas:hover button{color:#ffb62e}.notas button:hover~button{color:#fff}.ideia .media{font-weight:700}
 .mesas{position:relative;display:flex;gap:8px;width:100%}.mesas .mesa{flex:1;min-width:0}
 .mesa.loc strong{color:var(--lilas)}
 .loja{min-height:0;overflow:auto;scrollbar-color:var(--roxo) var(--parede);display:grid;grid-template-columns:minmax(0,1.9fr) minmax(230px,1fr);gap:22px;padding:20px;background:repeating-linear-gradient(90deg,var(--parede) 0 76px,var(--tinta) 76px 78px,var(--ripa) 78px 154px,var(--tinta) 154px 156px);border:5px solid var(--tinta);border-radius:8px}
