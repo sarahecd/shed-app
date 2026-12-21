@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shed of Ideas</title>
 <link rel="icon" href="egor.png">
-<link rel="stylesheet" href="shed.css?v=98d9666a">
+<link rel="stylesheet" href="shed.css?v=7b36d516">
 </head>
 <body>
 <main id="galpao">
@@ -19,6 +19,7 @@
     <div class="pe3">
       <p id="fala3" aria-live="polite">Abrindo o galpão…</p>
       <div id="sala3" hidden><p></p><a class="botao" target="_blank" rel="noopener noreferrer" hidden>Entrar</a></div>
+      <button class="botao" id="pres3" hidden></button>
       <button id="agora3" hidden><strong></strong><small></small></button>
       <nav id="menu3" aria-label="Lugares do galpão" hidden>
         <button data-ir="estante" aria-keyshortcuts="1"><kbd aria-hidden="true">1</kbd><i aria-hidden="true">🎮</i>Estante</button><button data-ir="reunioes" aria-keyshortcuts="2"><kbd aria-hidden="true">2</kbd><i aria-hidden="true">📅</i>Reuniões</button><button data-ir="ideias" aria-keyshortcuts="3"><kbd aria-hidden="true">3</kbd><i aria-hidden="true">💡</i>Ideias</button><button data-ir="bancada" aria-keyshortcuts="4"><kbd aria-hidden="true">4</kbd><i aria-hidden="true">🧪</i>Bancada</button><button data-ir="carteirinha" aria-keyshortcuts="5"><kbd aria-hidden="true">5</kbd><i aria-hidden="true">🎫</i>Carteirinha</button>
@@ -95,6 +96,18 @@
     <section class="sala cu"><h3>ClickUp</h3><p id="sclickup"></p><a class="botao" id="ecu" target="_blank" rel="noopener noreferrer" hidden>Entrar na call</a></section>
   </div>
   <section class="projetos" id="projetos2" aria-label="Projetos da reunião"></section>
+  <button class="botao vaipres" id="vaipres">✋ Presença</button>
+</dialog>
+
+<dialog id="presenca" aria-labelledby="tpres">
+  <header class="etiqueta"><div><h2 id="tpres">Presença</h2><p id="qpres"></p></div><button class="fecha" aria-label="Fechar">✕</button></header>
+  <div class="barra"><button class="botao" id="cheguei" hidden>✋ Cheguei</button><p id="apres" role="status"></p></div>
+  <div class="dias" id="dias" tabindex="0" aria-label="Reuniões"></div>
+</dialog>
+
+<dialog id="ficha" aria-labelledby="tficha">
+  <header class="etiqueta"><div><h2 id="tficha"></h2><p id="qficha"></p></div><button class="fecha" aria-label="Fechar">✕</button></header>
+  <div class="papelada" id="papelada" tabindex="0" aria-label="Ficha do jogo"></div>
 </dialog>
 
 <dialog id="ideias" aria-labelledby="tideias">
@@ -109,13 +122,13 @@
 
 <dialog id="papel" aria-labelledby="fjogo">
   <header class="etiqueta"><div><h2 id="fjogo"></h2><p id="qfb"></p></div><button class="fecha" aria-label="Fechar">✕</button></header>
-  <div class="barra"><span class="dar"><a id="fdoc" target="_blank" rel="noopener noreferrer">Dar feedback</a><button id="copiar">Copiar formato</button></span><button class="botao claro" id="atualizar">Atualizar</button>
+  <div class="barra"><span class="dar"><a id="fdoc" target="_blank" rel="noopener noreferrer">Dar feedback</a><button id="copiar">Copiar formato</button></span><button class="botao claro" id="atualizar">Atualizar</button><a class="botao claro" id="fantigo" target="_blank" rel="noopener noreferrer" hidden>Feedbacks antigos</a>
     <p id="aviso" role="status"></p><textarea id="modelo" rows="6" readonly hidden aria-label="Formato do feedback"></textarea></div>
   <div class="bilhetes" id="bilhetes" tabindex="0" aria-label="Feedbacks"></div>
 </dialog>
 <canvas id="po" popover="manual" aria-hidden="true"></canvas>
-<script src="discord.js?v=98d9666a"></script>
-<script id="m3d" data-src="galpao3d.js?v=98d9666a" data-cena="galpao.glb?v=98d9666a"></script>
-<script src="shed.js?v=98d9666a"></script>
+<script src="discord.js?v=7b36d516"></script>
+<script id="m3d" data-src="galpao3d.js?v=7b36d516" data-cena="galpao.glb?v=7b36d516"></script>
+<script src="shed.js?v=7b36d516"></script>
 </body>
 </html>

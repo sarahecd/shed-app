@@ -157,9 +157,9 @@ function montaProjetos(el) {
   el.feito = nova; el.classList.toggle("muitos", l.length > 4);
   const ul = cria("ul");
   ul.append(...l.map((j) => {
-    const li = cria("li"), b = j.build ? link("Build", j.build.url) : cria("span", "", "Sem build"), u = docDe(j), f = u ? link("Feedback", u) : cria("span", "", "Sem doc");
+    const li = cria("li"), b = j.build?.url ? link("Build", j.build.url) : cria("span", "", "Sem build"), u = docDe(j), f = u ? link("Feedback", u) : cria("span", "", "Sem teste");
     li.style.setProperty("--cor", j.cor);
-    if (j.build) b.setAttribute("aria-label", `Última build de ${j.nome}`);
+    if (j.build?.url) b.setAttribute("aria-label", `Última build de ${j.nome}`);
     if (u) { f.setAttribute("aria-label", `Feedback de ${j.nome}`); f.onclick = () => { foiEscrever = Date.now(); }; }
     const h = cria("strong"); h.append(cria("i", "", j.emoji), j.nome); li.append(h, b, f);
     return li;
@@ -197,19 +197,38 @@ const ART = {
   fala: '<path d="M7 8h38v26H25L14 45V34H7z" fill="#3fe0cf"/><path d="M16 17h20M16 25h13"/>',
   ficha: '<circle cx="26" cy="26" r="20" fill="#f07aa0"/><path d="M34 17l-5 12-12 6 5-12z" fill="#eef6f3"/>',
 };
+const temFicha = (j) => !!(j.ficha.resumo || j.ficha.pilares.length || j.ficha.pronto || j.ficha.features.length);
+const resumoFicha = (j) => { const f = j.ficha.features; return f.length ? `${f.filter((x) => x.feito).length} de ${conta(f.length, "feature pronta", "features prontas")}` : temFicha(j) ? "Resumo e pilares" : j.build?.novidades ? "O que mudou na build" : "Ainda vazia"; };
+/* Ficha do jogo: tudo vem do card do jogo no ClickUp. */
+function abreFicha(j) {
+  const f = j.ficha, el = $("#papelada"), blocos = [], bloco = (t, ...x) => { const s = cria("section"); s.append(cria("h3", "", t), ...x); blocos.push(s); };
+  pinta($("#ficha"), j); $("#tficha").textContent = `${j.emoji} ${j.nome}`; $("#qficha").textContent = FASES[j.fase] ?? j.fase;
+  if (f.resumo) blocos.push(cria("p", "resumo", f.resumo));
+  if (f.pilares.length) { const u = cria("ul", "pilares"); u.append(...f.pilares.map((p) => cria("li", "", p))); bloco("Pilares", u); }
+  if (f.features.length) {
+    const n = f.features.filter((x) => x.feito).length, b = cria("div", "progresso"), i = cria("i"), u = cria("ul", "features");
+    i.style.width = `${100 * n / f.features.length}%`; b.append(i); u.append(...[...f.features].sort((a, c) => a.feito - c.feito).map((x) => cria("li", x.feito ? "feita" : "", x.titulo)));
+    bloco(`Features · ${n} de ${f.features.length}`, b, u);
+  }
+  if (j.build) bloco(`Última build${j.build.nome ? ` · ${j.build.nome}` : ""}`, cria("p", "novo", j.build.novidades || (j.build.url ? "Sem novidades escritas no card da build." : "O card da build ainda não tem link.")));
+  if (f.pronto) bloco("Pronto quando", cria("p", "", f.pronto));
+  if (!temFicha(j)) blocos.unshift(cria("p", "vazia", "O card desse jogo ainda não tem a ficha."));
+  const pe = cria("footer"); if (j.card) { const a = link("Editar no ClickUp", j.card); a.className = "botao"; pe.append(a); } if (j.build?.url) { const a = link("Baixar build", j.build.url); a.className = "botao claro"; pe.append(a); }
+  el.replaceChildren(...blocos, pe); mostra($("#ficha"), [...el.children]); el.scrollTop = 0;
+}
 function conteudo(j) {
   const t = j.testes, falta = t.atraso + t.prazo;
   return [
-    j.build ? ["build", "Última build", j.build.nome || "Do ClickUp", j.build.url]
+    j.build?.url ? ["build", "Última build", j.build.nome || "Do ClickUp", j.build.url]
       : ["build", "Sem link de build", j.donos.length ? `Peça para ${j.donos.join(" ou ")}` : "Veja no card do ClickUp"],
-    ["fala", "Dar feedback", "Abre o documento da equipe", docDe(j)],
-    ["copia", "Copiar formato", "Para colar no documento", (e) => copiaFormato(e.currentTarget)],
+    ["fala", "Dar feedback", docDe(j) ? "Comente no card com o seu nome" : "Você não tem teste desse jogo", docDe(j)],
+    ["copia", "Copiar formato", "Para colar no seu card", (e) => copiaFormato(e.currentTarget)],
     ["mural", "Feedbacks", quantos(j), () => abreMural(j)],
     j.journal ? ["journal", "Dev Journal", "Conversa e devlogs", links.canal + j.journal] : ["journal", "Dev Journal", "Ainda não tem"],
     ...(j.lista ? [["lista", "Todolist", "O que falta fazer", j.lista]] : []),
     ["card", "Card no ClickUp", j.card ? "Tarefa principal" : "Não encontrei", j.card],
     ["testes", "Testes", falta ? `${falta} ${falta === 1 ? "pendente" : "pendentes"}` : "Nenhum pendente", links.testes],
-    ...(!j.journal ? [] : [j.ficha ? ["ficha", "Ficha de visão", "No Dev Journal", links.canal + j.journal] : ["ficha", "Ficha de visão", "Preencher no Dev Journal", links.canal + j.journal, true]]),
+    ["ficha", "Ficha do jogo", resumoFicha(j), () => abreFicha(j)],
   ];
 }
 /* Seu teste desse jogo: prazo, "Com você" e a caixinha de quem já tem o arquivo. */
@@ -284,7 +303,7 @@ function montaBancada() {
     const li = cria("li", t.situacao), d = cria("div"), b = cria("button", "botao", "Dar feedback"), build = achar(t.jogo)?.build;
     d.append(cria("strong", "", t.nome), cria("small", "", prazo(t)));
     b.onclick = () => achar(t.jogo) && abreMural(achar(t.jogo)); b.hidden = !achar(t.jogo); b.setAttribute("aria-label", `Dar feedback de ${t.nome}`);
-    li.append(cria("b", "", t.emoji), d, ...(build ? [link("Build", build.url)] : []), b);
+    li.append(cria("b", "", t.emoji), d, ...(build?.url ? [link("Build", build.url)] : []), b);
     return li;
   }));
 }
@@ -332,10 +351,10 @@ for (const d of document.querySelectorAll("dialog")) {
 }
 $("#mesa").onclick = () => { if (ocupado || aberto) return; egor("Mãos à obra!"); mostra($("#oficina"), [...document.querySelectorAll("#tarefas li,#testes li")], $("#mesa")); };
 
-/* ---------- Feedback: mora no documento da equipe; aqui só se lê ---------- */
+/* ---------- Feedback: cada pessoa comenta no card de teste com o nome dela, no ClickUp; aqui só se lê ---------- */
 let fb = null, fbEm = 0, buscandoFb = null, murando = null, foiEscrever = 0;
 const daFita = (j) => fb ? fb.feedbacks.filter((f) => f.jogo === j.id) : null;
-const docDe = (j) => { const u = fb?.doc ?? j.doc, a = fb?.abas[j.id]; return u && (a ? `${u}?tab=${a}` : u); };
+const docDe = (j) => meuTeste(j.id)?.url; // o card de teste de quem está usando
 const quantos = (j) => { const l = daFita(j); return !l ? "Ver os feedbacks" : l.length ? conta(l.length, "feedback", "feedbacks") : "Nenhum ainda"; };
 const modelo = () => `${eu?.nome ?? "Seu nome"} - ${new Date().toLocaleDateString("pt-BR")}
 PC ou celular: 
@@ -352,7 +371,7 @@ Bugs
 - 
 `;
 const avisa = (t, ruim = false) => { $("#aviso").textContent = t; $("#aviso").classList.toggle("ruim", ruim); };
-/** Lê o documento. Com "conferir", lê na hora e marca como feito o teste de quem acabou de escrever. */
+/** Lê os cards. Com "conferir", lê na hora e marca como feito o teste de quem acabou de escrever. */
 function buscaFb(conferir = false) {
   if (buscandoFb) return conferir ? buscandoFb.catch(() => {}).then(() => buscaFb(true)) : buscandoFb;
   return buscandoFb = (async () => {
@@ -367,9 +386,10 @@ function buscaFb(conferir = false) {
 function montaMural() {
   const j = murando, l = daFita(j), n = innerWidth < 640 ? 1 : 2, cols = Array.from({ length: n }, () => cria("div"));
   const u = docDe(j); $("#fdoc").hidden = !u; if (u) $("#fdoc").href = u;
-  $("#qfb").textContent = !l ? "Lendo o documento…" : fb.abas[j.id] ? conta(l.length, "feedback", "feedbacks") : "Esse jogo ainda não tem aba no documento";
+  $("#qfb").textContent = !l ? "Lendo os cards…" : conta(l.length, "feedback", "feedbacks");
+  $("#fantigo").hidden = !fb?.antigo; if (fb?.antigo) $("#fantigo").href = fb.antigo;
   (l ?? []).forEach((f, x) => {
-    const e = cria("article", "bilhete" + (f.meu ? " meu" : "")), p = cria("p", "", f.texto), id = `${j.id}|${f.nome}|${f.data}|${x}`;
+    const e = cria("article", "bilhete" + (f.meu ? " meu" : "")), p = cria("p", "", f.texto.replace(/^[^\n]{1,80}\.(png|jpe?g|gif|webp|mp4)[ \t]*$/gim, "").replace(/\n{3,}/g, "\n\n").trim() || "Mandou em link:"), id = f.id;
     e.style.setProperty("--cor", j.cor); e.style.setProperty("--g", [-.5, .4, -.3, .6][x % 4] + "deg");
     const h = cria("header"); h.append(cria("strong", f.nome ? "" : "anonimo", f.nome ?? "Sem assinatura"), cria("small", "", f.data ? f.data.split("-").reverse().join("/") : "Sem data"));
     e.append(h, p);
@@ -377,7 +397,9 @@ function montaMural() {
       const b = cria("button", "ler"), mostraTudo = (v) => { p.classList.toggle("curta", !v); b.textContent = v ? "Ler menos" : "Ler tudo"; b.setAttribute("aria-expanded", v); };
       mostraTudo(abertas.has(id)); b.onclick = () => { if (!abertas.delete(id)) abertas.add(id); mostraTudo(abertas.has(id)); }; e.append(b);
     }
-    if (f.comentarios) e.append(cria("small", "resp", `💬 ${conta(f.comentarios, "comentário", "comentários")} no documento`));
+    for (const u of f.links) { const a = link(/drive\.google|docs\.google/.test(u) ? "📎 Abrir no Drive" : "📎 Abrir anexo", u); a.className = "anexo"; e.append(a); }
+    for (const r of f.respostas) { const s = cria("small", "resp"); s.append(cria("b", "", `${r.nome}: `), r.texto); e.append(s); }
+    const v = link("Ver no ClickUp", f.url); v.className = "vercard"; e.append(v);
     cols[x % n].append(e);
   });
   $("#bilhetes").replaceChildren(...(l?.length ? cols : l ? [cria("p", "nada", "Nenhum feedback ainda. O seu pode ser o primeiro!")] : []));
@@ -398,7 +420,7 @@ async function copiaFormato(botao) {
   if (foi) {
     const s = $("strong", botao) ?? botao, antes = s.dataset.antes ??= s.textContent;
     s.textContent = "Copiado!"; SOM.item(3); clearTimeout(s.volta); s.volta = setTimeout(() => { s.textContent = antes; }, 1800);
-    if ($("#papel").open) avisa("Formato copiado. Cole no topo da aba do jogo.");
+    if ($("#papel").open) avisa("Formato copiado. Cole como comentário no seu card.");
     return;
   }
   if (!$("#papel").open && aberto) abreMural(aberto);
@@ -412,7 +434,7 @@ async function confere(quieto = false) {
     const d = await buscaFb(true), t = eu?.testes.filter((x) => d.marcados.includes(x.id)) ?? [];
     if (d.marcados.length) foiEscrever = 0;
     if (t.length) return await entregue(t);
-    if (d.erro) avisa("Li o documento, mas não consegui marcar o teste no ClickUp. Tente de novo.", true);
+    if (d.erro) avisa("Li os cards, mas não consegui marcar o teste no ClickUp. Tente de novo.", true);
     else if (!quieto) avisa("Atualizado agora.");
   } catch (e) { if (!quieto) avisa(e.message, true); } finally { b.disabled = false; b.textContent = "Atualizar"; }
 }
@@ -428,7 +450,7 @@ async function entregue(l) {
 $("#atualizar").onclick = () => confere();
 $("#copiar").onclick = (e) => copiaFormato(e.currentTarget);
 $("#fdoc").onclick = () => { foiEscrever = Date.now(); };
-// Voltou do documento: confere sozinho. Se o Discord não avisar a volta, o botão Atualizar resolve.
+// Voltou do ClickUp: confere sozinho. Se o Discord não avisar a volta, o botão Atualizar resolve.
 const voltou = () => { if (foiEscrever && !document.hidden && !ocupado && Date.now() - foiEscrever > 8e3) { foiEscrever = Date.now(); confere(true); } };
 addEventListener("focus", voltou); document.addEventListener("visibilitychange", voltou);
 
@@ -526,6 +548,55 @@ $("#porta").onclick = () => {
   egor(salas?.discord.quem?.length ? "Tem gente na sala!" : "Qual sala vai ser?"); buscaSalas();
 };
 setInterval(() => { if (!document.hidden && ($("#reunioes").open || ["reunioes", "discord", "clickup"].includes(window.g3?.lugar))) buscaSalas(); }, 2e4);
+
+/* ---------- Presença: quem veio em cada reunião ---------- */
+let pres = null, presEm = 0;
+const hojePres = () => pres?.dias.find((d) => d.dia === pres.aberta), chegou = () => !!hojePres()?.pessoas.find((p) => p.eu)?.veio;
+function montaPresenca() {
+  const d = hojePres();
+  $("#cheguei").hidden = !d || chegou(); $("#qpres").textContent = !pres ? "Buscando…" : d ? `${d.pessoas.filter((p) => p.veio).length} de ${d.pessoas.length} já chegaram` : "A lista abre 15 minutos antes da reunião";
+  $("#dias").replaceChildren(...(pres?.dias.length ? pres.dias.map((d) => {
+    const s = cria("section", "dia"), foi = d.pessoas.filter((p) => p.veio), nao = d.pessoas.filter((p) => !p.veio), b = cria("div", "progresso"), i = cria("i");
+    i.style.width = `${d.pessoas.length ? 100 * foi.length / d.pessoas.length : 0}%`; b.append(i);
+    const h = cria("header"); h.append(cria("h3", "", `${DIAS[new Date(`${d.dia}T12:00Z`).getUTCDay()]}, ${d.dia.slice(8)}/${d.dia.slice(5, 7)}`), cria("strong", "", `${foi.length} de ${d.pessoas.length}`)); s.append(h, b);
+    for (const [t, l, c] of [["Participaram", foi, "veio"], [d.acabou ? "Não marcaram presença" : "Ainda não chegaram", nao, "falta"]]) {
+      if (!l.length) continue;
+      const u = cria("ul", c);
+      u.append(...l.map((p) => {
+        const li = cria("li"), x = cria(pres.admin ? "button" : "span", p.eu ? "eu" : ""); x.append(cria("i", "", p.nome[0]), p.nome);
+        if (pres.admin) { x.setAttribute("aria-label", `${p.nome}: ${p.veio ? "marcar que não veio" : "marcar que veio"}`); x.onclick = () => mandaPres({ acao: "corrige", dia: d.dia, quem: p.id, veio: !p.veio }); }
+        li.append(x); return li;
+      }));
+      s.append(cria("h4", "", t), u);
+    }
+    return s;
+  }) : pres ? [cria("p", "nada", "Nenhuma reunião registrada ainda.")] : []));
+  window.g3?.presenca?.();
+}
+async function buscaPres(corpo) {
+  const r = await chama("presenca", corpo).catch(() => null), d = await r?.json().catch(() => null);
+  if (!r?.ok || !d?.dias) throw new Error(d?.error ?? "Sem conexão. Tente de novo.");
+  pres = d; presEm = Date.now(); montaPresenca();
+}
+let marcando = false;
+async function mandaPres(corpo) {
+  if (marcando) return;
+  marcando = true; $("#cheguei").disabled = true; $("#apres").textContent = "";
+  try {
+    await buscaPres(corpo); SOM.item(4);
+    if (corpo.acao === "cheguei") { SOM.abre(); $("#apres").textContent = "Presença marcada!"; egor("Bora pra reunião!", true, "amei"); solta(innerWidth / 2, innerHeight / 2, 30, ["#ffcf7d", "#3fe0cf", "#f07aa0"], { forca: 10, sobe: 9, peso: .35 }); }
+  } catch (e) { $("#apres").textContent = e.message; if (!$("#presenca").open) egor(e.message, false, "nervoso"); }
+  marcando = false; $("#cheguei").disabled = false;
+}
+function abrePres() {
+  if (ocupado || aberto) return;
+  $("#reunioes").close(); $("#apres").textContent = ""; montaPresenca(); mostra($("#presenca"), [...document.querySelectorAll(".dia")].slice(0, 6)); $("#dias").scrollTop = 0;
+  buscaPres().catch((e) => { $("#apres").textContent = e.message; if (!pres) $("#qpres").textContent = ""; });
+}
+$("#cheguei").onclick = () => mandaPres({ acao: "cheguei" });
+$("#vaipres").onclick = abrePres;
+$("#pres3").onclick = () => hojePres() && !chegou() ? mandaPres({ acao: "cheguei" }) : abrePres();
+setInterval(() => { if (!document.hidden && $("#presenca").open && !marcando && Date.now() - presEm > 2e4) buscaPres().catch(() => {}); }, 2e4);
 
 /* ---------- Parede de ideias ---------- */
 let ideias = null, pedido = 0, escrevendo = 0;
@@ -769,7 +840,7 @@ async function atualiza() {
   try {
     const r = await chama("dados"), d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error ?? "Sem conexão.");
-    buscaIdeias(); buscaSalas(); if (Date.now() - fbEm > 6e5) buscaFb().catch((e) => console.error("feedback", e));
+    buscaIdeias(); buscaSalas(); buscaPres().catch((e) => console.error("presença", e)); if (Date.now() - fbEm > 6e5) buscaFb().catch((e) => console.error("feedback", e));
     const primeira = !ultimo;
     if (primeira) cara();
     recebe(d); if (primeira && eu) fala(saudacao(afaz())); ultimo = Date.now();
@@ -787,7 +858,7 @@ const corpo = document.body.classList;
 function sem3d() { window.g3 = null; corpo.remove("espera3", "g3", "andando"); }
 window.shed = {
   get jogos() { return jogos; }, get eu() { return eu; }, get salas() { return salas; }, get ideias() { return ideias; }, get ocupado() { return ocupado; }, get aberto() { return aberto; },
-  achar, naOrdem, reuniaoDaVez, montaProjetos, meuTeste, pendente, alugada, prazo, conta, proxima, DIAS, hora, abrir, fala, SOM, afaz, buscaSalas, sem3d,
+  presente: () => ({ aberta: !!hojePres(), chegou: chegou() }), achar, naOrdem, reuniaoDaVez, montaProjetos, meuTeste, pendente, alugada, prazo, conta, proxima, DIAS, hora, abrir, fala, SOM, afaz, buscaSalas, sem3d,
   acesa: (id) => !!caixas.get(id)?.classList.contains("acesa"),
 };
 if ((() => { try { return document.createElement("canvas").getContext("webgl2"); } catch { return null; } })()) {
